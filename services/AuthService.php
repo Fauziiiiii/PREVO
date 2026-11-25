@@ -175,7 +175,7 @@ class AuthService
      */
     public function login(string $identifier, string $password): array
     {
-        $identifier = trim($identifier);
+        $identifier = strtolower(trim($identifier));
         if (empty($identifier) || empty($password)) {
             return ['success' => false, 'error' => 'NIM/Email dan Kata Sandi wajib diisi.'];
         }
