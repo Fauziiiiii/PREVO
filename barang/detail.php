@@ -4,10 +4,12 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/security.php';
 require_once __DIR__ . '/../services/ItemService.php';
+require_once __DIR__ . '/../services/AdminService.php';
 
 $itemId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$isAdmin = is_admin();
 $itemService = new ItemService();
-$item = $itemService->getItemDetail($itemId);
+$item = $itemService->getItemDetail($itemId, $isAdmin);
 
 if (!$item) {
     set_flash('error', 'Barang tidak ditemukan atau telah dihapus.');
@@ -18,22 +20,55 @@ $pageTitle = $item['title'];
 $currentUser = current_user();
 $isLoggedIn = is_logged_in();
 $isSeller = $isLoggedIn && ((int)$currentUser['id'] === (int)$item['seller_id']);
-$isFavorited = $isLoggedIn ? $itemService->isFavorited($currentUser['id'], $item['id']) : false;
+$isFavorited = ($isLoggedIn && !$isAdmin) ? $itemService->isFavorited($currentUser['id'], $item['id']) : false;
 
 // Cek apakah pembeli saat ini yang sedang mem-booking barang ini
 $db = get_db();
 $activeBooking = null;
-if ($isLoggedIn && $item['status'] === 'booking') {
+if ($isLoggedIn && !$isAdmin && $item['status'] === 'booking') {
     $stmtB = $db->prepare("SELECT id, status, agreed_price FROM transactions 
                            WHERE item_id = :item_id AND buyer_id = :buyer_id AND status = 'pending'");
     $stmtB->execute(['item_id' => $item['id'], 'buyer_id' => $currentUser['id']]);
     $activeBooking = $stmtB->fetch();
 }
 
-// Handle Form Laporan Pelanggaran
+// Handle Penindakan Langsung oleh Admin
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isAdmin && in_array($_POST['action'] ?? '', ['admin_revise', 'admin_takedown', 'admin_approve'], true)) {
+    verify_csrf();
+    $adminService = new AdminService();
+    $adminAction = $_POST['action'];
+
+    if ($adminAction === 'admin_approve') {
+        $resAdmin = $adminService->approveItem((int)$item['id'], (int)$currentUser['id']);
+        if ($resAdmin['success']) {
+            set_flash('success', 'Barang berhasil disetujui dan kini tayang di katalog publik.');
+        } else {
+            set_flash('error', $resAdmin['error'] ?? 'Gagal menyetujui barang.');
+        }
+    } elseif ($adminAction === 'admin_revise') {
+        $reason = trim($_POST['moderation_reason'] ?? '');
+        $resAdmin = $adminService->adminModerateLiveItem((int)$item['id'], (int)$currentUser['id'], $reason, false);
+        if ($resAdmin['success']) {
+            set_flash('info', 'Barang berhasil ditarik dari katalog dan dikembalikan ke penjual untuk direvisi.');
+        } else {
+            set_flash('error', $resAdmin['error'] ?? 'Gagal menarik barang.');
+        }
+    } elseif ($adminAction === 'admin_takedown') {
+        $reason = trim($_POST['moderation_reason'] ?? '');
+        $resAdmin = $adminService->adminModerateLiveItem((int)$item['id'], (int)$currentUser['id'], $reason, true);
+        if ($resAdmin['success']) {
+            set_flash('success', 'Barang telah di-takedown secara permanen dari katalog publik.');
+        } else {
+            set_flash('error', $resAdmin['error'] ?? 'Gagal melakukan takedown barang.');
+        }
+    }
+    redirect('/barang/detail.php?id=' . (int)$item['id']);
+}
+
+// Handle Form Laporan Pelanggaran (Mahasiswa)
 $reportMessage = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'report') {
-    auth_guard();
+    auth_guard('mahasiswa');
     verify_csrf();
     $reason = sanitize_input($_POST['reason'] ?? '');
     $description = sanitize_input($_POST['description'] ?? '');
@@ -75,26 +110,32 @@ require_once __DIR__ . '/../views/partials/header.php';
         </div>
 
         <div class="flex items-center gap-2">
-            <!-- Tombol Bookmark Favorit -->
-            <?php if ($isLoggedIn && !$isSeller): ?>
-                <form action="<?= BASE_URL ?>/barang/favorit.php" method="POST">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="item_id" value="<?= (int)$item['id'] ?>">
-                    <input type="hidden" name="redirect" value="<?= e($_SERVER['REQUEST_URI']) ?>">
-                    <button type="submit" 
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors <?= $isFavorited ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50' ?>">
-                        <span><?= $isFavorited ? '❤️' : '🤍' ?></span>
-                        <span><?= $isFavorited ? 'Tersimpan' : 'Favorit' ?></span>
-                    </button>
-                </form>
-            <?php endif; ?>
+            <?php if ($isAdmin): ?>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-amber-300 text-xs font-bold">
+                    <span>🛡️</span> Mode Moderator Admin
+                </span>
+            <?php else: ?>
+                <!-- Tombol Bookmark Favorit -->
+                <?php if ($isLoggedIn && !$isSeller): ?>
+                    <form action="<?= BASE_URL ?>/barang/favorit.php" method="POST">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="item_id" value="<?= (int)$item['id'] ?>">
+                        <input type="hidden" name="redirect" value="<?= e($_SERVER['REQUEST_URI']) ?>">
+                        <button type="submit" 
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors <?= $isFavorited ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50' ?>">
+                            <span><?= $isFavorited ? '❤️' : '🤍' ?></span>
+                            <span><?= $isFavorited ? 'Tersimpan' : 'Favorit' ?></span>
+                        </button>
+                    </form>
+                <?php endif; ?>
 
-            <!-- Tombol Laporkan -->
-            <?php if (!$isSeller): ?>
-                <button type="button" onclick="document.getElementById('reportModal').classList.remove('hidden')"
-                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 text-xs font-semibold bg-white transition-colors">
-                    <span>🚩</span> Laporkan
-                </button>
+                <!-- Tombol Laporkan -->
+                <?php if (!$isSeller): ?>
+                    <button type="button" onclick="document.getElementById('reportModal').classList.remove('hidden')"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 text-xs font-semibold bg-white transition-colors">
+                        <span>🚩</span> Laporkan
+                    </button>
+                <?php endif; ?>
             <?php endif; ?>
         </div>
     </div>
@@ -172,7 +213,66 @@ require_once __DIR__ . '/../views/partials/header.php';
                     <?= format_rupiah($item['price']) ?>
                 </div>
 
-                <?php if ($isSeller): ?>
+                <?php if ($isAdmin): ?>
+                    <!-- Panel Penindakan Langsung Moderator Admin -->
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-900 flex items-center gap-1.5">
+                                <span>🛡️</span> Panel Moderasi Langsung
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-200 text-slate-800">
+                                <?= e($item['status']) ?>
+                            </span>
+                        </div>
+
+                        <?php if (!empty($item['rejection_reason'])): ?>
+                            <div class="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-900">
+                                <strong class="block mb-0.5">Catatan Moderasi Terakhir:</strong>
+                                <p class="italic">"<?= e($item['rejection_reason']) ?>"</p>
+                                <?php if (!empty($item['moderator_name'])): ?>
+                                    <span class="text-[10px] text-rose-700 block mt-1">Oleh: <?= e($item['moderator_name']) ?></span>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if (in_array($item['status'], ['tersedia', 'booking'], true)): ?>
+                            <p class="text-[11px] text-slate-500 leading-relaxed">
+                                Admin dapat langsung menarik atau men-takedown barang yang sudah tayang jika ditemukan pelanggaran tanpa menunggu laporan mahasiswa.
+                            </p>
+                            <div class="space-y-2 pt-1">
+                                <button type="button" onclick="openAdminModModal('admin_revise')"
+                                        class="w-full py-2.5 px-4 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs transition-colors">
+                                    ↩️ Tarik dari Katalog & Minta Revisi
+                                </button>
+                                <button type="button" onclick="openAdminModModal('admin_takedown')"
+                                        class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-xs transition-colors">
+                                    🚨 Takedown Permanen Barang Ini
+                                </button>
+                            </div>
+                        <?php elseif (in_array($item['status'], ['menunggu_persetujuan', 'ditolak'], true)): ?>
+                            <div class="space-y-2 pt-1">
+                                <form action="<?= BASE_URL ?>/barang/detail.php?id=<?= (int)$item['id'] ?>" method="POST" onsubmit="return confirm('Setujui dan tayangkan barang ini di katalog?')">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="admin_approve">
+                                    <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-colors">
+                                        ✓ Setujui & Tayangkan di Katalog
+                                    </button>
+                                </form>
+                                <button type="button" onclick="openAdminModModal('admin_takedown')"
+                                        class="w-full py-2.5 px-4 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 font-bold text-xs transition-colors">
+                                    🚨 Takedown Permanen
+                                </button>
+                            </div>
+                        <?php elseif ($item['status'] === 'dihapus'): ?>
+                            <p class="text-[11px] text-slate-500">Barang ini sudah di-takedown dan tidak lagi tampil di katalog publik.</p>
+                        <?php endif; ?>
+
+                        <a href="<?= BASE_URL ?>/admin/moderasi.php" class="block text-center text-[11px] font-semibold text-blue-900 hover:underline pt-1">
+                            Ke Halaman Moderasi Barang →
+                        </a>
+                    </div>
+
+                <?php elseif ($isSeller): ?>
                     <!-- Kasus: Pemilik Barang Sendiri -->
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center text-xs text-slate-600 mb-3">
                         <span class="font-bold text-slate-800 block mb-1">📦 Ini adalah barang jualan Anda</span>
@@ -338,5 +438,73 @@ require_once __DIR__ . '/../views/partials/header.php';
         </form>
     </div>
 </div>
+
+<?php if ($isAdmin): ?>
+<!-- Modal Penindakan Langsung oleh Admin -->
+<div id="adminModModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div id="adminModHeader" class="px-6 py-4 bg-rose-700 text-white flex items-center justify-between">
+            <h3 id="adminModTitle" class="font-bold text-sm">Penindakan Barang</h3>
+            <button type="button" onclick="closeAdminModModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+        </div>
+
+        <form action="<?= BASE_URL ?>/barang/detail.php?id=<?= (int)$item['id'] ?>" method="POST" class="p-6 space-y-4 text-xs">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" id="adminModActionInput" value="">
+
+            <p id="adminModDesc" class="text-slate-600 leading-relaxed"></p>
+
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Alasan Penindakan <span class="text-red-500">*</span></label>
+                <textarea name="moderation_reason" id="adminModReason" rows="3" required
+                          placeholder="Tuliskan alasan pelanggaran atau catatan perbaikan untuk penjual..."
+                          class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeAdminModModal()"
+                        class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50">
+                    Batal
+                </button>
+                <button type="submit" id="adminModSubmitBtn"
+                        class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold">
+                    Konfirmasi
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openAdminModModal(actionType) {
+    document.getElementById('adminModActionInput').value = actionType;
+    document.getElementById('adminModReason').value = '';
+    const header = document.getElementById('adminModHeader');
+    const title = document.getElementById('adminModTitle');
+    const desc = document.getElementById('adminModDesc');
+    const submitBtn = document.getElementById('adminModSubmitBtn');
+
+    if (actionType === 'admin_revise') {
+        header.className = 'px-6 py-4 bg-amber-600 text-white flex items-center justify-between';
+        title.textContent = '↩️ Tarik dari Katalog & Minta Revisi';
+        desc.textContent = 'Barang akan diturunkan dari katalog publik dengan status Ditolak agar penjual dapat memperbaiki data sesuai catatan Anda. Booking aktif (jika ada) akan dibatalkan.';
+        submitBtn.className = 'px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold';
+        submitBtn.textContent = 'Tarik & Minta Revisi';
+    } else {
+        header.className = 'px-6 py-4 bg-rose-700 text-white flex items-center justify-between';
+        title.textContent = '🚨 Takedown Permanen Barang';
+        desc.textContent = 'Barang akan dicabut secara permanen dari katalog publik dan tercatat di riwayat Takedown Admin. Booking aktif (jika ada) akan dibatalkan otomatis.';
+        submitBtn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold';
+        submitBtn.textContent = 'Ya, Takedown Permanen';
+    }
+
+    document.getElementById('adminModModal').classList.remove('hidden');
+}
+
+function closeAdminModModal() {
+    document.getElementById('adminModModal').classList.add('hidden');
+}
+</script>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/../views/partials/footer.php'; ?>

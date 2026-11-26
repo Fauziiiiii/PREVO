@@ -143,7 +143,8 @@ class ItemService {
     /**
      * Mengambil detail satu barang secara lengkap
      */
-    public function getItemDetail(int $itemId): ?array {
+    public function getItemDetail(int $itemId, bool $includeDeleted = false): ?array {
+        $statusFilter = $includeDeleted ? "" : " AND i.status <> 'dihapus'";
         $sql = "SELECT i.*, 
                        c.name AS category_name, 
                        u.id   AS seller_id,
@@ -154,13 +155,15 @@ class ItemService {
                        u.whatsapp AS seller_whatsapp,
                        u.instagram AS seller_instagram,
                        u.telegram AS seller_telegram,
+                       mod_u.name AS moderator_name,
                        COALESCE(sr.avg_rating, 0.0) AS avg_rating,
                        COALESCE(sr.total_reviews, 0) AS total_reviews
                 FROM items i
                 JOIN categories c ON c.id = i.category_id
                 JOIN users u      ON u.id = i.seller_id
+                LEFT JOIN users mod_u ON mod_u.id = i.approved_by
                 LEFT JOIN seller_ratings sr ON sr.seller_id = u.id
-                WHERE i.id = :id AND i.status <> 'dihapus'";
+                WHERE i.id = :id" . $statusFilter;
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute(['id' => $itemId]);

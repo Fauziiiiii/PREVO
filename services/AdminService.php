@@ -74,7 +74,70 @@ class AdminService {
     }
 
     /**
-     * Menyetujui barang jualan oleh admin
+     * Mengambil hitungan status listing untuk tab moderasi admin
+     */
+    public function getModerationCounts(): array {
+        $sql = "SELECT
+                    COUNT(*) FILTER (WHERE status = 'menunggu_persetujuan') AS pending,
+                    COUNT(*) FILTER (WHERE status IN ('tersedia', 'booking')) AS tayang,
+                    COUNT(*) FILTER (WHERE status = 'ditolak') AS ditolak,
+                    COUNT(*) FILTER (WHERE status = 'dihapus') AS dihapus
+                FROM items";
+        $row = $this->db->query($sql)->fetch() ?: [];
+        return [
+            'menunggu_persetujuan' => (int)($row['pending'] ?? 0),
+            'tayang'               => (int)($row['tayang'] ?? 0),
+            'ditolak'              => (int)($row['ditolak'] ?? 0),
+            'dihapus'              => (int)($row['dihapus'] ?? 0),
+        ];
+    }
+
+    /**
+     * Mengambil daftar barang untuk moderasi berdasarkan tab status & pencarian
+     */
+    public function getItemsForModeration(string $tab = 'menunggu_persetujuan', string $search = ''): array {
+        $sql = "SELECT i.*, 
+                       c.name AS category_name, 
+                       u.name AS seller_name, 
+                       u.nim AS seller_nim,
+                       u.jurusan AS seller_jurusan,
+                       u.prodi AS seller_prodi,
+                       u.whatsapp AS seller_whatsapp,
+                       mod_u.name AS moderator_name
+                FROM items i
+                JOIN categories c ON c.id = i.category_id
+                JOIN users u ON u.id = i.seller_id
+                LEFT JOIN users mod_u ON mod_u.id = i.approved_by
+                WHERE 1=1";
+        $params = [];
+
+        if ($tab === 'tayang') {
+            $sql .= " AND i.status IN ('tersedia', 'booking')";
+            $orderSql = " ORDER BY i.updated_at DESC, i.created_at DESC";
+        } elseif ($tab === 'ditolak') {
+            $sql .= " AND i.status = 'ditolak'";
+            $orderSql = " ORDER BY COALESCE(i.approved_at, i.updated_at) DESC";
+        } elseif ($tab === 'dihapus') {
+            $sql .= " AND i.status = 'dihapus'";
+            $orderSql = " ORDER BY i.updated_at DESC";
+        } else {
+            $sql .= " AND i.status = 'menunggu_persetujuan'";
+            $orderSql = " ORDER BY i.created_at ASC";
+        }
+
+        $search = trim($search);
+        if ($search !== '') {
+            $sql .= " AND (i.title ILIKE :q OR u.name ILIKE :q OR u.nim ILIKE :q OR c.name ILIKE :q)";
+            $params['q'] = '%' . $search . '%';
+        }
+
+        $stmt = $this->db->prepare($sql . $orderSql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Menyetujui barang jualan oleh admin (dari menunggu_persetujuan atau ditolak)
      */
     public function approveItem(int $itemId, int $adminId): array {
         try {
@@ -84,7 +147,7 @@ class AdminService {
                                             approved_at = NOW(), 
                                             rejection_reason = NULL,
                                             updated_at = NOW() 
-                                        WHERE id = :id AND status = 'menunggu_persetujuan'");
+                                        WHERE id = :id AND status IN ('menunggu_persetujuan', 'ditolak')");
             $stmt->execute([
                 'admin_id' => $adminId,
                 'id'       => $itemId
@@ -132,6 +195,113 @@ class AdminService {
     }
 
     /**
+     * Penindakan langsung oleh Admin terhadap barang yang sudah tayang tanpa harus menunggu laporan user
+     * $permanent = false -> Tarik & Minta Revisi (status = 'ditolak')
+     * $permanent = true  -> Takedown Permanen (status = 'dihapus')
+     */
+    public function adminModerateLiveItem(int $itemId, int $adminId, string $reason, bool $permanent = false): array {
+        $reason = trim($reason);
+        if (empty($reason)) {
+            return ['success' => false, 'error' => 'Alasan penindakan wajib diisi untuk transparansi dan audit kampus.'];
+        }
+
+        $targetStatus = $permanent ? 'dihapus' : 'ditolak';
+
+        try {
+            $this->db->beginTransaction();
+
+            $check = $this->db->prepare("SELECT id, status FROM items WHERE id = :id FOR UPDATE");
+            $check->execute(['id' => $itemId]);
+            $item = $check->fetch();
+
+            if (!$item) {
+                $this->db->rollBack();
+                return ['success' => false, 'error' => 'Barang tidak ditemukan.'];
+            }
+
+            if ($item['status'] === 'terjual') {
+                $this->db->rollBack();
+                return ['success' => false, 'error' => 'Barang yang sudah terjual tidak dapat ditindak lagi.'];
+            }
+
+            if ($item['status'] === 'dihapus') {
+                $this->db->rollBack();
+                return ['success' => false, 'error' => 'Barang ini sudah di-takedown sebelumnya.'];
+            }
+
+            // Batalkan transaksi booking pending jika ada agar tidak menggantung
+            $cancelTx = $this->db->prepare("UPDATE transactions
+                                            SET status = 'dibatalkan', updated_at = NOW()
+                                            WHERE item_id = :item_id AND status = 'pending'");
+            $cancelTx->execute(['item_id' => $itemId]);
+
+            // Update status item beserta catatan moderator
+            $updateItem = $this->db->prepare("UPDATE items
+                                              SET status = :status,
+                                                  approved_by = :admin_id,
+                                                  approved_at = NOW(),
+                                                  rejection_reason = :reason,
+                                                  updated_at = NOW()
+                                              WHERE id = :id");
+            $updateItem->execute([
+                'status'   => $targetStatus,
+                'admin_id' => $adminId,
+                'reason'   => $reason,
+                'id'       => $itemId
+            ]);
+
+            // Selesaikan juga laporan pending (jika kebetulan ada) untuk barang ini
+            $resolveReports = $this->db->prepare("UPDATE reports
+                                                  SET status = 'ditangani',
+                                                      handled_by = :admin_id,
+                                                      admin_note = :note,
+                                                      handled_at = NOW(),
+                                                      updated_at = NOW()
+                                                  WHERE item_id = :item_id AND status = 'pending'");
+            $resolveReports->execute([
+                'admin_id' => $adminId,
+                'note'     => 'Penindakan langsung admin: ' . $reason,
+                'item_id'  => $itemId
+            ]);
+
+            $this->db->commit();
+            return ['success' => true, 'new_status' => $targetStatus];
+        } catch (PDOException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            return ['success' => false, 'error' => 'Gagal menindak barang: ' . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Mengambil riwayat barang yang ditolak atau di-takedown oleh admin (untuk tab di admin/laporan.php)
+     */
+    public function getRejectedAndTakedownItems(?string $subStatus = null): array {
+        $sql = "SELECT i.*,
+                       c.name AS category_name,
+                       u.name AS seller_name,
+                       u.nim AS seller_nim,
+                       u.prodi AS seller_prodi,
+                       mod_u.name AS moderator_name
+                FROM items i
+                JOIN categories c ON c.id = i.category_id
+                JOIN users u ON u.id = i.seller_id
+                LEFT JOIN users mod_u ON mod_u.id = i.approved_by";
+
+        if ($subStatus && in_array($subStatus, ['ditolak', 'dihapus'], true)) {
+            $sql .= " WHERE i.status = :sub_status";
+            $stmt = $this->db->prepare($sql . " ORDER BY COALESCE(i.approved_at, i.updated_at) DESC");
+            $stmt->execute(['sub_status' => $subStatus]);
+            return $stmt->fetchAll();
+        }
+
+        $sql .= " WHERE i.status IN ('ditolak', 'dihapus')
+                  ORDER BY COALESCE(i.approved_at, i.updated_at) DESC";
+        return $this->db->query($sql)->fetchAll();
+    }
+
+    /**
      * Mengambil daftar laporan pelanggaran
      */
     public function getReports(?string $statusFilter = null): array {
@@ -169,15 +339,18 @@ class AdminService {
         try {
             $this->db->beginTransaction();
 
-            // Ambil item_id
-            $stmt = $this->db->prepare("SELECT item_id FROM reports WHERE id = :id");
+            // Ambil item_id dan reason laporan
+            $stmt = $this->db->prepare("SELECT item_id, reason FROM reports WHERE id = :id");
             $stmt->execute(['id' => $reportId]);
-            $itemId = $stmt->fetchColumn();
+            $reportRow = $stmt->fetch();
 
-            if (!$itemId) {
+            if (!$reportRow) {
                 $this->db->rollBack();
                 return ['success' => false, 'error' => 'Laporan tidak ditemukan.'];
             }
+
+            $itemId = (int)$reportRow['item_id'];
+            $cleanNote = trim($adminNote ?? '');
 
             // Update laporan
             $updateReport = $this->db->prepare("UPDATE reports 
@@ -190,20 +363,39 @@ class AdminService {
             $updateReport->execute([
                 'status'   => $newStatus,
                 'admin_id' => $adminId,
-                'note'     => $adminNote ?: null,
+                'note'     => $cleanNote ?: null,
                 'id'       => $reportId
             ]);
 
             // Jika pilih takedown item
             if ($takedownItem) {
-                $takedown = $this->db->prepare("UPDATE items SET status = 'dihapus', updated_at = NOW() WHERE id = :item_id");
-                $takedown->execute(['item_id' => $itemId]);
+                // Batalkan booking pending jika ada
+                $cancelTx = $this->db->prepare("UPDATE transactions
+                                                SET status = 'dibatalkan', updated_at = NOW()
+                                                WHERE item_id = :item_id AND status = 'pending'");
+                $cancelTx->execute(['item_id' => $itemId]);
+
+                $takedownReason = $cleanNote !== '' ? $cleanNote : ('Takedown berdasarkan laporan: ' . $reportRow['reason']);
+                $takedown = $this->db->prepare("UPDATE items 
+                                                SET status = 'dihapus', 
+                                                    approved_by = :admin_id,
+                                                    approved_at = NOW(),
+                                                    rejection_reason = :reason,
+                                                    updated_at = NOW() 
+                                                WHERE id = :item_id");
+                $takedown->execute([
+                    'admin_id' => $adminId,
+                    'reason'   => $takedownReason,
+                    'item_id'  => $itemId
+                ]);
             }
 
             $this->db->commit();
             return ['success' => true];
         } catch (PDOException $e) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             return ['success' => false, 'error' => 'Gagal memproses laporan: ' . $e->getMessage()];
         }
     }
