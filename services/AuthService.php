@@ -191,12 +191,18 @@ class AuthService
             return ['success' => false, 'error' => 'Kombinasi NIM/Email atau Kata Sandi salah.'];
         }
 
-        // Cek aktivasi email
+        // Cek aktivasi email vs akun disuspend oleh admin
         if (!$user['is_active']) {
+            if (empty($user['email_verified_at'])) {
+                return [
+                    'success' => false,
+                    'error'   => 'Akun Anda belum aktif. Silakan lakukan verifikasi email kampus terlebih dahulu.',
+                    'need_email_verification' => true
+                ];
+            }
             return [
                 'success' => false,
-                'error'   => 'Akun Anda belum aktif. Silakan lakukan verifikasi email kampus terlebih dahulu.',
-                'need_email_verification' => true
+                'error'   => 'Akun Anda sedang dinonaktifkan (suspend) oleh Administrator PREVO. Silakan hubungi admin kampus untuk informasi lebih lanjut.'
             ];
         }
 

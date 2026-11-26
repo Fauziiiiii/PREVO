@@ -38,12 +38,13 @@
                     
                     <?php if (is_admin()): ?>
                         <!-- Admin Navigation (Desktop) -->
-                        <div class="hidden lg:flex items-center gap-2 text-xs font-semibold">
-                            <a href="<?= BASE_URL ?>/admin/dashboard.php" class="px-3 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Dashboard SIM</a>
-                            <a href="<?= BASE_URL ?>/admin/moderasi.php" class="px-3 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Moderasi Barang</a>
-                            <a href="<?= BASE_URL ?>/admin/kategori.php" class="px-3 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Kategori</a>
-                            <a href="<?= BASE_URL ?>/admin/lokasi.php" class="px-3 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Titik COD</a>
-                            <a href="<?= BASE_URL ?>/admin/laporan.php" class="px-3 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Laporan</a>
+                        <div class="hidden lg:flex items-center gap-1.5 text-xs font-semibold">
+                            <a href="<?= BASE_URL ?>/admin/dashboard.php" class="px-2.5 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Dashboard</a>
+                            <a href="<?= BASE_URL ?>/admin/moderasi.php" class="px-2.5 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Moderasi</a>
+                            <a href="<?= BASE_URL ?>/admin/pengguna.php" class="px-2.5 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Pengguna</a>
+                            <a href="<?= BASE_URL ?>/admin/kategori.php" class="px-2.5 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Kategori</a>
+                            <a href="<?= BASE_URL ?>/admin/lokasi.php" class="px-2.5 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Titik COD</a>
+                            <a href="<?= BASE_URL ?>/admin/laporan.php" class="px-2.5 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Laporan</a>
                         </div>
                     <?php else: ?>
                         <!-- Mahasiswa Navigation (Desktop) -->
@@ -122,6 +123,9 @@
                         </a>
                         <a href="<?= BASE_URL ?>/admin/moderasi.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
                             <span>🛡️</span> Moderasi Barang
+                        </a>
+                        <a href="<?= BASE_URL ?>/admin/pengguna.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
+                            <span>👥</span> Manajemen Pengguna
                         </a>
                         <a href="<?= BASE_URL ?>/admin/kategori.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
                             <span>🏷️</span> Manajemen Kategori

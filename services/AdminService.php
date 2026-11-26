@@ -550,4 +550,237 @@ class AdminService {
             return ['success' => false, 'error' => 'Gagal menghapus lokasi: ' . $e->getMessage()];
         }
     }
+
+    // ============================================================
+    //  MANAJEMEN PENGGUNA (MAHASISWA & ADMIN)
+    // ============================================================
+
+    /**
+     * Mengambil ringkasan statistik pengguna untuk halaman Manajemen Pengguna
+     */
+    public function getUserStatsSummary(): array {
+        $sql = "SELECT
+                    COUNT(*) AS total_users,
+                    COUNT(*) FILTER (WHERE role = 'mahasiswa' AND is_active = TRUE) AS active_students,
+                    COUNT(*) FILTER (WHERE role = 'mahasiswa' AND (email_verified_at IS NULL OR whatsapp_verified_at IS NULL)) AS unverified_students,
+                    COUNT(*) FILTER (WHERE is_active = FALSE AND email_verified_at IS NOT NULL) AS suspended_users,
+                    COUNT(*) FILTER (WHERE role = 'admin') AS total_admins
+                FROM users";
+        $row = $this->db->query($sql)->fetch() ?: [];
+        return [
+            'total_users'         => (int)($row['total_users'] ?? 0),
+            'active_students'     => (int)($row['active_students'] ?? 0),
+            'unverified_students' => (int)($row['unverified_students'] ?? 0),
+            'suspended_users'     => (int)($row['suspended_users'] ?? 0),
+            'total_admins'        => (int)($row['total_admins'] ?? 0),
+        ];
+    }
+
+    /**
+     * Mengambil daftar pengguna terpaginasi lengkap dengan metrik aktivitas
+     */
+    public function getUsersPaginated(array $filters = [], int $page = 1, int $perPage = 15): array {
+        $perPage = max(1, min(50, $perPage));
+        $page = max(1, $page);
+
+        $where = " WHERE 1=1";
+        $params = [];
+
+        $search = trim($filters['q'] ?? '');
+        if ($search !== '') {
+            $where .= " AND (u.name ILIKE :q OR u.nim ILIKE :q OR u.email ILIKE :q OR u.whatsapp ILIKE :q)";
+            $params['q'] = '%' . $search . '%';
+        }
+
+        if (!empty($filters['role']) && in_array($filters['role'], ['mahasiswa', 'admin'], true)) {
+            $where .= " AND u.role = :role";
+            $params['role'] = $filters['role'];
+        }
+
+        if (!empty($filters['jurusan'])) {
+            $where .= " AND u.jurusan = :jurusan";
+            $params['jurusan'] = trim($filters['jurusan']);
+        }
+
+        $status = $filters['status'] ?? '';
+        if ($status === 'aktif') {
+            $where .= " AND u.is_active = TRUE";
+        } elseif ($status === 'suspended') {
+            $where .= " AND u.is_active = FALSE AND u.email_verified_at IS NOT NULL";
+        } elseif ($status === 'belum_verifikasi') {
+            $where .= " AND (u.email_verified_at IS NULL OR u.whatsapp_verified_at IS NULL)";
+        }
+
+        $countSql = "SELECT COUNT(*) FROM users u" . $where;
+        $countStmt = $this->db->prepare($countSql);
+        $countStmt->execute($params);
+        $totalItems = (int)$countStmt->fetchColumn();
+
+        $totalPages = max(1, (int)ceil($totalItems / $perPage));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+        $offset = ($page - 1) * $perPage;
+
+        $sql = "SELECT u.id, u.nim, u.email, u.name, u.jurusan, u.prodi, u.whatsapp,
+                       u.role, u.is_active, u.email_verified_at, u.whatsapp_verified_at, u.created_at,
+                       COALESCE(sr.avg_rating, 0.0) AS avg_rating,
+                       COALESCE(sr.total_reviews, 0) AS total_reviews,
+                       (SELECT COUNT(*) FROM items i WHERE i.seller_id = u.id AND i.status <> 'dihapus') AS total_items,
+                       (SELECT COUNT(*) FROM transactions t WHERE (t.seller_id = u.id OR t.buyer_id = u.id) AND t.status = 'selesai') AS completed_tx,
+                       (SELECT COUNT(*) FROM reports r JOIN items ri ON ri.id = r.item_id WHERE ri.seller_id = u.id) AS total_reports
+                FROM users u
+                LEFT JOIN seller_ratings sr ON sr.seller_id = u.id"
+                . $where
+                . " ORDER BY (u.role = 'admin') DESC, u.created_at DESC
+                    LIMIT :limit OFFSET :offset";
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue(':' . $k, $v);
+        }
+        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return [
+            'users'        => $stmt->fetchAll(),
+            'total_items'  => $totalItems,
+            'total_pages'  => $totalPages,
+            'current_page' => $page,
+            'per_page'     => $perPage,
+        ];
+    }
+
+    /**
+     * Suspend atau aktifkan kembali akun pengguna
+     */
+    public function toggleUserActive(int $targetUserId, int $adminId, bool $active): array {
+        if ($targetUserId === $adminId) {
+            return ['success' => false, 'error' => 'Anda tidak dapat menonaktifkan akun administrator Anda sendiri.'];
+        }
+
+        try {
+            $stmt = $this->db->prepare("SELECT id, name, email_verified_at FROM users WHERE id = :id");
+            $stmt->execute(['id' => $targetUserId]);
+            $target = $stmt->fetch();
+            if (!$target) {
+                return ['success' => false, 'error' => 'Pengguna tidak ditemukan.'];
+            }
+
+            // Jika sedang disuspend padahal email belum pernah diverifikasi, pastikan email_verified_at tetap terjaga
+            $upd = $this->db->prepare("UPDATE users SET is_active = :active, updated_at = NOW() WHERE id = :id");
+            $upd->execute([
+                'active' => $active ? 'true' : 'false',
+                'id'     => $targetUserId
+            ]);
+
+            return ['success' => true, 'user_name' => $target['name']];
+        } catch (PDOException $e) {
+            return ['success' => false, 'error' => 'Gagal memperbarui status pengguna: ' . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Aktivasi & verifikasi manual akun mahasiswa oleh admin (bypass kendala verifikasi email / OTP WA)
+     */
+    public function activateUserManually(int $targetUserId, int $adminId): array {
+        try {
+            $stmt = $this->db->prepare("SELECT id, name FROM users WHERE id = :id");
+            $stmt->execute(['id' => $targetUserId]);
+            $target = $stmt->fetch();
+            if (!$target) {
+                return ['success' => false, 'error' => 'Pengguna tidak ditemukan.'];
+            }
+
+            $upd = $this->db->prepare("UPDATE users
+                                       SET is_active = TRUE,
+                                           email_verified_at = COALESCE(email_verified_at, NOW()),
+                                           whatsapp_verified_at = COALESCE(whatsapp_verified_at, NOW()),
+                                           verification_token = NULL,
+                                           whatsapp_otp = NULL,
+                                           updated_at = NOW()
+                                       WHERE id = :id");
+            $upd->execute(['id' => $targetUserId]);
+
+            return ['success' => true, 'user_name' => $target['name']];
+        } catch (PDOException $e) {
+            return ['success' => false, 'error' => 'Gagal melakukan aktivasi manual: ' . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Menambahkan akun Administrator baru secara resmi oleh admin yang sedang login
+     */
+    public function createAdminAccount(array $data): array {
+        $nim = strtoupper(trim($data['nim'] ?? ''));
+        $name = trim($data['name'] ?? '');
+        $email = strtolower(trim($data['email'] ?? ''));
+        $whatsapp = trim($data['whatsapp'] ?? '');
+        $password = $data['password'] ?? '';
+        $confirmPassword = $data['confirm_password'] ?? '';
+
+        if ($nim === '' || $name === '' || $email === '' || $whatsapp === '' || $password === '') {
+            return ['success' => false, 'error' => 'Seluruh kolom wajib diisi.'];
+        }
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'error' => 'Format alamat email tidak valid.'];
+        }
+
+        if (strlen($password) < 8) {
+            return ['success' => false, 'error' => 'Kata sandi admin minimal 8 karakter.'];
+        }
+
+        if ($password !== $confirmPassword) {
+            return ['success' => false, 'error' => 'Konfirmasi kata sandi tidak cocok.'];
+        }
+
+        // Normalisasi nomor WhatsApp Indonesia
+        $cleanWa = preg_replace('/[^0-9]/', '', $whatsapp);
+        if (str_starts_with($cleanWa, '0')) {
+            $cleanWa = '62' . substr($cleanWa, 1);
+        } elseif (str_starts_with($cleanWa, '8')) {
+            $cleanWa = '62' . $cleanWa;
+        }
+        if (!preg_match('/^628[0-9]{8,13}$/', $cleanWa)) {
+            return ['success' => false, 'error' => 'Format nomor WhatsApp tidak valid (gunakan nomor seluler Indonesia aktif).'];
+        }
+
+        // Cek duplikasi ID/NIP atau Email
+        $check = $this->db->prepare("SELECT id, nim, email FROM users WHERE nim = :nim OR LOWER(email) = LOWER(:email)");
+        $check->execute(['nim' => $nim, 'email' => $email]);
+        $existing = $check->fetch();
+        if ($existing) {
+            if (strtoupper($existing['nim']) === $nim) {
+                return ['success' => false, 'error' => 'ID/NIP Admin "' . $nim . '" sudah terdaftar.'];
+            }
+            return ['success' => false, 'error' => 'Alamat email "' . $email . '" sudah digunakan.'];
+        }
+
+        try {
+            $hashed = password_hash($password, PASSWORD_BCRYPT);
+            $stmt = $this->db->prepare("INSERT INTO users (
+                                            nim, email, name, password, jurusan, prodi,
+                                            phone, whatsapp, role, is_active,
+                                            email_verified_at, whatsapp_verified_at
+                                        ) VALUES (
+                                            :nim, :email, :name, :password, NULL, NULL,
+                                            :phone, :wa, 'admin', TRUE,
+                                            NOW(), NOW()
+                                        ) RETURNING id");
+            $stmt->execute([
+                'nim'      => $nim,
+                'email'    => $email,
+                'name'     => $name,
+                'password' => $hashed,
+                'phone'    => $cleanWa,
+                'wa'       => $cleanWa
+            ]);
+            $newId = (int)$stmt->fetchColumn();
+            return ['success' => true, 'user_id' => $newId];
+        } catch (PDOException $e) {
+            return ['success' => false, 'error' => 'Gagal membuat akun administrator: ' . $e->getMessage()];
+        }
+    }
 }

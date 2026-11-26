@@ -45,7 +45,7 @@ include __DIR__ . '/../views/partials/header.php';
     <!-- KPI Metric Cards Grid -->
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
         <!-- Metric 1: Total Mahasiswa -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+        <a href="<?= BASE_URL ?>/admin/pengguna.php" class="block bg-white rounded-2xl p-4 border border-slate-200 shadow-xs hover:border-blue-300 hover:shadow-sm transition-all">
             <div class="flex items-center justify-between text-slate-400 mb-2">
                 <span class="text-xs font-semibold text-slate-500">Mahasiswa</span>
                 <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -53,8 +53,8 @@ include __DIR__ . '/../views/partials/header.php';
                 </svg>
             </div>
             <div class="text-2xl font-black text-slate-900"><?= number_format($summary['total_students']) ?></div>
-            <div class="text-[11px] text-slate-400 mt-1">Civitas Polinema</div>
-        </div>
+            <div class="text-[11px] text-blue-700 font-medium mt-1">Kelola Pengguna →</div>
+        </a>
 
         <!-- Metric 2: Listing Aktif -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">

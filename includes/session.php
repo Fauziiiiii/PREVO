@@ -49,6 +49,29 @@ function auth_guard(?string $requiredRole = null, bool $requireVerifiedWa = fals
         exit;
     }
 
+    // Validasi status aktif akun secara real-time di database (menangani kasus suspend/aktivasi manual oleh admin)
+    require_once __DIR__ . '/../config/database.php';
+    try {
+        $db = get_db();
+        $stmtStatus = $db->prepare("SELECT is_active, role, whatsapp_verified_at, email_verified_at FROM users WHERE id = :id");
+        $stmtStatus->execute(['id' => (int)$_SESSION['user']['id']]);
+        $liveUser = $stmtStatus->fetch();
+
+        if (!$liveUser || !$liveUser['is_active']) {
+            unset($_SESSION['user']);
+            set_flash('error', 'Sesi dihentikan: Akun Anda sedang dinonaktifkan oleh Administrator PREVO.');
+            header("Location: " . BASE_URL . "/auth/login.php");
+            exit;
+        }
+
+        // Sinkronisasi status verifikasi terbaru ke sesi
+        $_SESSION['user']['role'] = $liveUser['role'];
+        $_SESSION['user']['whatsapp_verified_at'] = $liveUser['whatsapp_verified_at'];
+        $_SESSION['user']['email_verified_at'] = $liveUser['email_verified_at'];
+    } catch (Throwable $e) {
+        // Fallback aman jika koneksi DB bermasalah sementara
+    }
+
     if ($requiredRole !== null && ($_SESSION['user']['role'] ?? '') !== $requiredRole) {
         http_response_code(403);
         set_flash('error', 'Akses ditolak: Anda tidak memiliki izin untuk halaman ini.');
