@@ -87,14 +87,14 @@ include __DIR__ . '/../views/partials/header.php';
     <div class="border-b border-slate-200 mb-6 flex items-center gap-6">
         <a href="<?= BASE_URL ?>/admin/laporan.php?tab=aduan"
            class="pb-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 <?= $activeTab === 'aduan' ? 'border-blue-950 text-blue-950' : 'border-transparent text-slate-500 hover:text-slate-800' ?>">
-            <span>🚩 Aduan Pengguna</span>
+            <span>Aduan Pengguna</span>
             <span class="px-2 py-0.5 rounded-full text-[11px] <?= $activeTab === 'aduan' ? 'bg-blue-950 text-white' : 'bg-slate-100 text-slate-600' ?>">
                 <?= $allReportsCount ?>
             </span>
         </a>
         <a href="<?= BASE_URL ?>/admin/laporan.php?tab=ditolak"
            class="pb-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 <?= $activeTab === 'ditolak' ? 'border-rose-600 text-rose-700' : 'border-transparent text-slate-500 hover:text-slate-800' ?>">
-            <span>🚫 Barang Ditolak & Takedown Admin</span>
+            <span>Barang Ditolak & Takedown Admin</span>
             <span class="px-2 py-0.5 rounded-full text-[11px] <?= $activeTab === 'ditolak' ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700' ?>">
                 <?= $allRejectedCount ?>
             </span>
