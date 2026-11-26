@@ -45,10 +45,11 @@ require_once __DIR__ . '/../views/partials/header.php';
                 $catUrl = BASE_URL . '/barang/index.php?' . http_build_query($urlParams);
             ?>
                 <a href="<?= $catUrl ?>" 
-                   class="px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all <?= $isActive ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' ?>">
-                    <?= e($cat['name']) ?>
+                   class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all <?= $isActive ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' ?>">
+                    <?= render_category_icon($cat['icon'] ?? 'box', 'w-3.5 h-3.5 shrink-0') ?>
+                    <span><?= e($cat['name']) ?></span>
                     <?php if ((int)($cat['active_count'] ?? 0) > 0): ?>
-                        <span class="ml-1 text-[10px] <?= $isActive ? 'text-emerald-300' : 'text-slate-400' ?>">(<?= (int)$cat['active_count'] ?>)</span>
+                        <span class="text-[10px] <?= $isActive ? 'text-emerald-300' : 'text-slate-400' ?>">(<?= (int)$cat['active_count'] ?>)</span>
                     <?php endif; ?>
                 </a>
             <?php endforeach; ?>
