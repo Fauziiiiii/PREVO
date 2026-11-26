@@ -9,9 +9,12 @@ Thumbs.db
 .env
 .env.local
 
-# Temp runtime directories
+# Temp runtime & AI agent customization directories/files
 .superpowers/
 .agents/
+.agent/
+AGENTS.md
+GEMINI.md
 
 # Uploads (Keep folder and default placeholder)
 uploads/items/*
