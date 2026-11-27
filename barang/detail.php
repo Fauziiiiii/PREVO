@@ -110,7 +110,8 @@ require_once __DIR__ . '/../views/partials/header.php';
             <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
                 <div class="relative aspect-4/3 flex items-center justify-center bg-slate-100">
                     <?php if ($mainPhoto): ?>
-                        <img id="mainImage" src="<?= item_image_url($mainPhoto) ?>" alt="<?= e($item['title']) ?>" class="w-full h-full object-cover">
+                        <img id="mainImage" src="<?= e(item_image_url($mainPhoto)) ?>"
+                            alt="<?= e($item['title']) ?>" class="w-full h-full object-contain">
                     <?php else: ?>
                         <div class="text-center p-8 text-slate-400">
                             <svg class="w-16 h-16 mx-auto mb-2 stroke-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -119,22 +120,8 @@ require_once __DIR__ . '/../views/partials/header.php';
                             <p class="text-xs font-medium text-slate-500">Foto barang belum diunggah</p>
                         </div>
                     <?php endif; ?>
-                </div>
 
-                <?php if (count($images) > 1): ?>
-                    <div class="flex gap-2 overflow-x-auto pb-1 p-3">
-                        <?php foreach ($images as $i => $img): ?>
-                            <button type="button"
-                                onclick="document.getElementById('mainImage').src='<?= item_image_url($img) ?>'"
-                                class="w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 <?= $i === 0 ? 'border-emerald-600' : 'border-slate-200' ?> hover:border-emerald-500 transition-all">
-                                <img src="<?= item_image_url($img) ?>" alt="Foto <?= $i + 1 ?>" class="w-full h-full object-cover">
-                            </button>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
-            </div>
-            
-            <!-- Badges Status Floating -->
+                    <!-- Badges Status Floating -->
             <div class="absolute top-4 left-4 flex flex-wrap gap-2">
                 <?php if ($item['status'] === 'tersedia'): ?>
                     <span class="bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
@@ -154,7 +141,22 @@ require_once __DIR__ . '/../views/partials/header.php';
                     <?= $condition ?>
                 </span>
             </div>
-        </div>
+                </div>
+
+                <?php if (count($images) > 1): ?>
+                    <div class="flex gap-2 overflow-x-auto p-3">
+                        <?php foreach ($images as $i => $img): ?>
+                            <button type="button" data-src="<?= e(item_image_url($img)) ?>"
+                                onclick="document.getElementById('mainImage').src=this.dataset.src;
+                                 this.parentElement.querySelectorAll('button').forEach(b=>b.classList.replace('border-emerald-600','border-slate-200'));
+                                 this.classList.replace('border-slate-200','border-emerald-600');"
+                                class="w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 <?= $i === 0 ? 'border-emerald-600' : 'border-slate-200' ?> hover:border-emerald-500 transition-all">
+                                <img src="<?= e(item_image_url($img)) ?>" alt="Foto <?= $i + 1 ?>" class="w-full h-full object-cover">
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
 
         <!-- Detail & Lokasi COD -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
