@@ -628,10 +628,11 @@ BEGIN
     -- Update semua transaksi pending yang sudah melewati batas waktu menjadi 'dibatalkan'
     -- (Trigger sync_item_status otomatis mengembalikan status item menjadi 'tersedia')
     WITH expired AS (
-        UPDATE transactions
+        UPDATE transactionsx
         SET status = 'dibatalkan'
         WHERE status = 'pending'
           AND expires_at < NOW()
+          AND seller_confirmed_at IS NULL
         RETURNING id
     )
     SELECT COUNT(*) INTO v_count FROM expired;
