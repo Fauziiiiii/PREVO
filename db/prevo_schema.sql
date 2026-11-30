@@ -647,7 +647,7 @@ BEGIN
     -- Update semua transaksi pending yang sudah melewati batas waktu menjadi 'dibatalkan'
     -- (Trigger sync_item_status otomatis mengembalikan status item menjadi 'tersedia')
     WITH expired AS (
-        UPDATE transactionsx
+        UPDATE transactions
         SET status = 'dibatalkan'
         WHERE status = 'pending'
           AND expires_at < NOW()
