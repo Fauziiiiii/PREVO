@@ -14,6 +14,8 @@ DROP TABLE IF EXISTS items CASCADE;
 DROP TABLE IF EXISTS categories CASCADE;
 DROP TABLE IF EXISTS cod_locations CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
+DROP TABLE IF EXISTS item_images CASCADE:
+DROP TABLE IF EXISTS password_resets CASCADE;
 DROP TYPE IF EXISTS user_role CASCADE;
 DROP TYPE IF EXISTS item_condition CASCADE;
 DROP TYPE IF EXISTS item_status CASCADE;
@@ -249,8 +251,8 @@ COMMENT ON COLUMN reports.handled_by IS 'FK ke users (role=admin) yang menangani
 
 
 -- ============================================================
---  TABEL 7: PASSWORD_RESET
---  Laporan barang/pengguna yang melanggar aturan
+--  TABEL 8: PASSWORD_RESET
+--  Menggunakan token_hash untuk menggantikan password
 -- ============================================================
 
 CREATE TABLE IF NOT EXISTS password_resets (
@@ -261,7 +263,18 @@ CREATE TABLE IF NOT EXISTS password_resets (
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_pwreset_token ON password_resets(token_hash);
+
+-- ============================================
+-- TABEL 9: Item Images
+-- Multi-gambar per barang
+-- ============================================
+CREATE TABLE IF NOT EXISTS item_images (
+    id         SERIAL PRIMARY KEY,
+    item_id    INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    path       VARCHAR(255) NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
 -- ============================================================
 --  INDEXES (untuk performa query umum)
@@ -295,6 +308,12 @@ CREATE INDEX idx_reviews_seller_id ON reviews(seller_id);
 -- Reports
 CREATE INDEX idx_reports_status     ON reports(status);
 CREATE INDEX idx_reports_handled_by ON reports(handled_by);
+
+-- Password Resets
+CREATE INDEX idx_pwreset_token ON password_resets(token_hash);
+
+-- Multiple Images
+CREATE INDEX idx_item_images_item ON item_images(item_id, sort_order);
 
 -- ============================================================
 --  TRIGGERS: Auto-update updated_at & Sinkronisasi Status Item
