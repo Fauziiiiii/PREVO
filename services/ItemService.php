@@ -17,10 +17,58 @@ class ItemService
     }
 
     /**
+     * Membangun klausa WHERE dan parameter untuk filter katalog barang publik
+     */
+    private function buildCatalogWhere(array $filters = []): array {
+        $where = " WHERE i.status IN ('tersedia', 'booking')";
+        $params = [];
+
+        // Filter Kategori
+        if (!empty($filters['category_id']) && is_numeric($filters['category_id'])) {
+            $where .= " AND i.category_id = :cat_id";
+            $params['cat_id'] = (int)$filters['category_id'];
+        }
+
+        // Filter Kondisi
+        if (!empty($filters['condition']) && in_array($filters['condition'], ['baru', 'bekas_baik', 'bekas_rusak'])) {
+            $where .= " AND i.condition = :condition";
+            $params['condition'] = $filters['condition'];
+        }
+
+        // Filter Pencarian Teks (FTS)
+        if (!empty($filters['q'])) {
+            $term = trim($filters['q']);
+            $where .= " AND (
+                to_tsvector('simple', i.title || ' ' || i.description) @@ plainto_tsquery('simple', :query_fts)
+                OR i.title ILIKE :query_like
+                OR c.name ILIKE :query_like
+                OR i.location_info ILIKE :query_like
+            )";
+            $params['query_fts'] = $term;
+            $params['query_like'] = '%' . $term . '%';
+        }
+
+        return ['where' => $where, 'params' => $params];
+    }
+
+    /**
+     * Mengambil klausa ORDER BY untuk katalog
+     */
+    private function buildCatalogOrder(?string $sort): string {
+        if ($sort === 'termurah') {
+            return " ORDER BY (i.status = 'tersedia') DESC, i.price ASC, i.created_at DESC";
+        }
+        if ($sort === 'termahal') {
+            return " ORDER BY (i.status = 'tersedia') DESC, i.price DESC, i.created_at DESC";
+        }
+        return " ORDER BY (i.status = 'tersedia') DESC, i.created_at DESC";
+    }
+
+    /**
      * Mengambil daftar barang publik untuk katalog (hanya status 'tersedia' dan 'booking')
      */
-    public function getCatalogItems(array $filters = []): array
-    {
+    public function getCatalogItems(array $filters = []): array {
+        $built = $this->buildCatalogWhere($filters);
         $sql = "SELECT i.*, 
                        c.name AS category_name, 
                        u.name AS seller_name, 
@@ -31,56 +79,74 @@ class ItemService
                 FROM items i
                 JOIN categories c ON c.id = i.category_id
                 JOIN users u      ON u.id = i.seller_id
-                LEFT JOIN seller_ratings sr ON sr.seller_id = u.id
-                WHERE i.status IN ('tersedia', 'booking')";
-
-        $params = [];
-
-        // Filter Kategori
-        if (!empty($filters['category_id']) && is_numeric($filters['category_id'])) {
-            $sql .= " AND i.category_id = :cat_id";
-            $params['cat_id'] = (int)$filters['category_id'];
-        }
-
-        // Filter Kondisi
-        if (!empty($filters['condition']) && in_array($filters['condition'], ['baru', 'bekas_baik', 'bekas_rusak'])) {
-            $sql .= " AND i.condition = :condition";
-            $params['condition'] = $filters['condition'];
-        }
-
-        // Filter Pencarian Teks (FTS)
-        if (!empty($filters['q'])) {
-            $term = trim($filters['q']);
-            $sql .= " AND (
-                to_tsvector('simple', i.title || ' ' || i.description) @@ plainto_tsquery('simple', :query_fts)
-                OR i.title ILIKE :query_like
-                OR c.name ILIKE :query_like
-                OR i.location_info ILIKE :query_like
-            )";
-            $params['query_fts'] = $term;
-            $params['query_like'] = '%' . $term . '%';
-        }
-
-        // Pengurutan
-        $sort = $filters['sort'] ?? 'terbaru';
-        if ($sort === 'termurah') {
-            $sql .= " ORDER BY (i.status = 'tersedia') DESC, i.price ASC, i.created_at DESC";
-        } elseif ($sort === 'termahal') {
-            $sql .= " ORDER BY (i.status = 'tersedia') DESC, i.price DESC, i.created_at DESC";
-        } else {
-            $sql .= " ORDER BY (i.status = 'tersedia') DESC, i.created_at DESC";
-        }
+                LEFT JOIN seller_ratings sr ON sr.seller_id = u.id"
+                . $built['where']
+                . $this->buildCatalogOrder($filters['sort'] ?? 'terbaru');
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute($built['params']);
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Mengambil daftar barang publik untuk katalog dengan pagination (LIMIT & OFFSET)
+     */
+    public function getCatalogPaginated(array $filters = [], int $page = 1, int $perPage = 12): array {
+        $perPage = max(1, min(48, $perPage));
+        $page = max(1, $page);
+
+        $built = $this->buildCatalogWhere($filters);
+
+        $countSql = "SELECT COUNT(*) 
+                     FROM items i
+                     JOIN categories c ON c.id = i.category_id
+                     JOIN users u      ON u.id = i.seller_id" . $built['where'];
+        $countStmt = $this->db->prepare($countSql);
+        $countStmt->execute($built['params']);
+        $totalItems = (int)$countStmt->fetchColumn();
+
+        $totalPages = max(1, (int)ceil($totalItems / $perPage));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+        $offset = ($page - 1) * $perPage;
+
+        $sql = "SELECT i.*, 
+                       c.name AS category_name, 
+                       u.name AS seller_name, 
+                       u.nim  AS seller_nim,
+                       u.prodi AS seller_prodi,
+                       COALESCE(sr.avg_rating, 0.0) AS avg_rating,
+                       COALESCE(sr.total_reviews, 0) AS total_reviews
+                FROM items i
+                JOIN categories c ON c.id = i.category_id
+                JOIN users u      ON u.id = i.seller_id
+                LEFT JOIN seller_ratings sr ON sr.seller_id = u.id"
+                . $built['where']
+                . $this->buildCatalogOrder($filters['sort'] ?? 'terbaru')
+                . " LIMIT :limit OFFSET :offset";
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($built['params'] as $k => $v) {
+            $stmt->bindValue(':' . $k, $v);
+        }
+        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return [
+            'items'        => $stmt->fetchAll(),
+            'total_items'  => $totalItems,
+            'total_pages'  => $totalPages,
+            'current_page' => $page,
+            'per_page'     => $perPage,
+        ];
     }
 
     /**
      * Mengambil detail satu barang secara lengkap
      */
-    public function getItemDetail(int $itemId, bool $includeDeleted = false): ?array
-    {
+    public function getItemDetail(int $itemId, bool $includeDeleted = false): ?array {
         $statusFilter = $includeDeleted ? "" : " AND i.status <> 'dihapus'";
         $sql = "SELECT i.*, 
                        c.name AS category_name, 
