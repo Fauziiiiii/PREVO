@@ -478,11 +478,22 @@ BEGIN
         RAISE EXCEPTION 'Hanya transaksi berstatus pending yang dapat diperbarui (status saat ini: %).', v_status;
     END IF;
 
+    -- Validasi : jadwal COD harus di masa depan (minimal 5 menit dari sekarang)
+    IF p_meetup_time IS NOT NULL AND p_meetup_time < NOW() + INTERVAL '5 minutes' THEN
+        RAISE EXCEPTION 'Waktu COD harus di masa mendatang, tidak boleh waktu yang sudah lewat.';
+    END IF;
+
     -- Update detail transaksi
     UPDATE transactions
     SET agreed_price    = p_agreed_price,
         meetup_location = COALESCE(p_meetup_location, meetup_location),
-        meetup_time     = COALESCE(p_meetup_time, meetup_time)
+        meetup_time     = COALESCE(p_meetup_time, meetup_time),
+        expires_at      = -- interval otomatis mengikuti jadwal COD yang diset penjual
+            CASE 
+                WHEN p_meetup_time IS NOT NULL
+                    THEN p_meetup_time + INTERVAL '24 hours'
+                ELSE expires_at
+            END 
     WHERE id = p_transaction_id;
 
     RAISE NOTICE 'Transaksi % berhasil diperbarui: harga kesepakatan menjadi %.', p_transaction_id, p_agreed_price;
@@ -574,6 +585,7 @@ BEGIN
 
     UPDATE transactions
     SET seller_confirmed_at = NOW(),
+        expires_at = NULL,
         updated_at = NOW()
     WHERE id = p_transaction_id;
 
@@ -584,7 +596,45 @@ $$;
 COMMENT ON PROCEDURE confirm_seller_handover IS
     'Tahap 1 konfirmasi COD: Penjual mengonfirmasi penyerahan barang ke pembeli';
 
--- 5. Complete Transaction (Tahap 2: Pembeli mengonfirmasi penerimaan barang & menyelesaikan transaksi)
+-- 5. Disable Transaction Expiry (Matikan kedaluwarsa booking yang sudah deal)    
+CREATE OR REPLACE PROCEDURE disable_transaction_expiry(
+    IN p_transaction_id INTEGER,
+    IN p_seller_id INTEGER DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_seller_id INT;
+    v_status    transaction_status;
+BEGIN
+    SELECT seller_id, status
+    INTO v_seller_id, v_status
+    FROM transactions
+    WHERE id = p_transaction_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Transaksi dengan ID % tidak ditemukan.', p_transaction_id;
+    END IF;
+
+    -- Bila pemanggil menyertakan seller_id, pastikan memang penjualnya
+    IF p_seller_id IS NOT NULL AND p_seller_id <> v_seller_id THEN
+        RAISE EXCEPTION 'Hanya penjual pemilik barang yang dapat menonaktifkan batas waktu transaksi ini.';
+    END IF;
+
+    IF v_status <> 'pending' THEN
+        RAISE EXCEPTION 'Hanya transaksi berstatus pending yang batas waktunya dapat dinonaktifkan (status saat ini: %).', v_status;
+    END IF;
+
+    UPDATE transactions
+    SET expires_at = NULL,
+        updated_at = NOW()
+    WHERE id = p_transaction_id;
+
+    RAISE NOTICE 'Batas waktu transaksi % dinonaktifkan (barang sudah dikonfirmasi penjual).', p_transaction_id;
+END;
+$$;
+
+-- 6. Complete Transaction (Tahap 2: Pembeli mengonfirmasi penerimaan barang & menyelesaikan transaksi)
 CREATE OR REPLACE PROCEDURE complete_transaction(
     p_transaction_id INT,
     p_actor_id       INT
@@ -637,7 +687,7 @@ $$;
 COMMENT ON PROCEDURE complete_transaction IS
     'Tahap 2 konfirmasi COD: Pembeli mengonfirmasi penerimaan barang; status item otomatis terjual via trigger';
 
--- 5. Release Expired Bookings (Rilis barang yang booking-nya kedaluwarsa)
+-- 7. Release Expired Bookings (Rilis barang yang booking-nya kedaluwarsa)
 CREATE OR REPLACE PROCEDURE release_expired_bookings()
 LANGUAGE plpgsql
 AS $$
@@ -650,8 +700,8 @@ BEGIN
         UPDATE transactions
         SET status = 'dibatalkan'
         WHERE status = 'pending'
+          AND expires_at IS NOT NULL
           AND expires_at < NOW()
-          AND seller_confirmed_at IS NULL
         RETURNING id
     )
     SELECT COUNT(*) INTO v_count FROM expired;
