@@ -14,6 +14,8 @@ $activeCategoryId = isset($_GET['kategori']) ? (int)$_GET['kategori'] : null;
 $activeCondition = $_GET['kondisi'] ?? '';
 $searchQuery = $_GET['q'] ?? '';
 $activeSort = $_GET['sort'] ?? 'terbaru';
+$currentPage = max(1, (int)($_GET['page'] ?? 1));
+$perPage = 12;
 
 $filters = [
     'category_id' => $activeCategoryId,
@@ -22,7 +24,24 @@ $filters = [
     'sort'        => $activeSort
 ];
 
-$items = $itemService->getCatalogItems($filters);
+$catalogResult = $itemService->getCatalogPaginated($filters, $currentPage, $perPage);
+$items = $catalogResult['items'];
+$totalItems = $catalogResult['total_items'];
+
+$pagination = [
+    'current_page' => $catalogResult['current_page'],
+    'total_pages'  => $catalogResult['total_pages'],
+    'total_items'  => $totalItems,
+    'per_page'     => $catalogResult['per_page'],
+    'base_url'     => BASE_URL . '/barang/index.php',
+    'query_params' => [
+        'kategori' => $activeCategoryId ?: null,
+        'kondisi'  => $activeCondition ?: null,
+        'q'        => $searchQuery ?: null,
+        'sort'     => $activeSort !== 'terbaru' ? $activeSort : null,
+    ],
+    'item_label'   => 'barang'
+];
 
 require_once __DIR__ . '/../views/partials/header.php';
 ?>
@@ -45,10 +64,11 @@ require_once __DIR__ . '/../views/partials/header.php';
                 $catUrl = BASE_URL . '/barang/index.php?' . http_build_query($urlParams);
             ?>
                 <a href="<?= $catUrl ?>" 
-                   class="px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all <?= $isActive ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' ?>">
-                    <?= e($cat['name']) ?>
+                   class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all <?= $isActive ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' ?>">
+                    <?= render_category_icon($cat['icon'] ?? 'box', 'w-3.5 h-3.5 shrink-0') ?>
+                    <span><?= e($cat['name']) ?></span>
                     <?php if ((int)($cat['active_count'] ?? 0) > 0): ?>
-                        <span class="ml-1 text-[10px] <?= $isActive ? 'text-emerald-300' : 'text-slate-400' ?>">(<?= (int)$cat['active_count'] ?>)</span>
+                        <span class="text-[10px] <?= $isActive ? 'text-emerald-300' : 'text-slate-400' ?>">(<?= (int)$cat['active_count'] ?>)</span>
                     <?php endif; ?>
                 </a>
             <?php endforeach; ?>
@@ -65,7 +85,7 @@ require_once __DIR__ . '/../views/partials/header.php';
             <h1 class="text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight flex items-center gap-2">
                 <span>Katalog Barang Tersedia</span>
                 <span class="text-xs font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                    <?= count($items) ?> barang
+                    <?= number_format($totalItems) ?> barang
                 </span>
             </h1>
             <?php if (!empty($searchQuery)): ?>
@@ -122,6 +142,8 @@ require_once __DIR__ . '/../views/partials/header.php';
                 <?php require __DIR__ . '/../views/partials/card-item.php'; ?>
             <?php endforeach; ?>
         </div>
+
+        <?php include __DIR__ . '/../views/partials/pagination.php'; ?>
     <?php endif; ?>
 
 </div>
