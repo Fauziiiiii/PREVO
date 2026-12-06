@@ -38,7 +38,7 @@ $userId = (int)$user['id'];
 
 if ((int)$tx['seller_id'] === $userId) {
     // Penjual mengonfirmasi penyerahan barang (Tahap 1)
-    $result = $txService->confirmSellerHandover($txId, $userId);
+    $result = $txService->confirmSellerHandover($txId, $userId, $_FILES['photo'] ?? null);
     if ($result['success']) {
         set_flash('success', 'Penyerahan barang berhasil dikonfirmasi! Sekarang menunggu pembeli memeriksa barang dan menyelesaikan transaksi.');
     } else {
@@ -46,7 +46,7 @@ if ((int)$tx['seller_id'] === $userId) {
     }
 } elseif ((int)$tx['buyer_id'] === $userId) {
     // Pembeli mengonfirmasi penerimaan barang & menyelesaikan transaksi (Tahap 2)
-    $result = $txService->completeTransaction($txId, $userId);
+    $result = $txService->completeTransaction($txId, $userId, $_FILES['photo'] ?? null);
     if ($result['success']) {
         set_flash('success', 'Transaksi COD berhasil diselesaikan! Terima kasih telah bertransaksi aman di PREVO.');
         redirect(BASE_URL . '/transaksi/beri_ulasan.php?tx_id=' . $txId);
