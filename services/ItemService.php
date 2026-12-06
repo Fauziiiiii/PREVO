@@ -303,6 +303,58 @@ class ItemService
         return $stmt->fetchAll();
     }
 
+        /**
+     * Upload semua foto dari $_FILES['photo'] (multi-file).
+     * - Cek error & jumlah SEBELUM memindahkan file apa pun
+     * - Bila satu file gagal, file yang sudah terlanjur tersimpan ikut dihapus
+     */
+    private function uploadItemPhotos(?array $files, int $room): array
+    {
+        if (!$files || empty($files['name']) || !is_array($files['name'])) {
+            return ['success' => true, 'paths' => []];
+        }
+
+        $picked = [];
+        foreach ($files['name'] as $i => $name) {
+            $code = $files['error'][$i] ?? UPLOAD_ERR_NO_FILE;
+            if ($code === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            if ($code !== UPLOAD_ERR_OK) {
+                $msg = match ($code) {
+                    UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Salah satu foto melebihi batas ukuran server.',
+                    UPLOAD_ERR_PARTIAL => 'Salah satu foto terunggah tidak lengkap, coba lagi.',
+                    default => 'Salah satu foto gagal diunggah.',
+                };
+                return ['success' => false, 'error' => $msg];
+            }
+            $picked[] = [
+                'name'     => $files['name'][$i],
+                'type'     => $files['type'][$i] ?? '',
+                'tmp_name' => $files['tmp_name'][$i] ?? '',
+                'error'    => $code,
+                'size'     => $files['size'][$i] ?? 0,
+            ];
+        }
+
+        if (count($picked) > $room) {
+            return ['success' => false, 'error' => 'Sisa slot foto hanya ' . $room . ' (maksimal ' . self::MAX_IMAGES . ' per barang).'];
+        }
+
+        $paths = [];
+        foreach ($picked as $single) {
+            $up = upload_item_photo($single);
+            if (!$up['success']) {
+                foreach ($paths as $p) {
+                    @unlink(ROOT_PATH . '/' . $p);
+                }
+                return ['success' => false, 'error' => $up['error']];
+            }
+            $paths[] = $up['path'];
+        }
+        return ['success' => true, 'paths' => $paths];
+    }
+
     /**
      * Menambah listing barang baru (status awal: 'menunggu_persetujuan').
      * $files = $_FILES['photo'] (array multi-file) atau null.
@@ -326,36 +378,11 @@ class ItemService
 
         // Upload & simpan multi-foto DULU (foto pertama = cover)
         // Dilakukan sebelum insert agar error upload tidak meninggalkan item tanpa foto
-        $uploadedPaths = [];
-        if ($files && !empty($files['name']) && is_array($files['name'])) {
-            foreach ($files['name'] as $i => $name) {
-                $single = [
-                    'name'     => $files['name'][$i]     ?? '',
-                    'type'     => $files['type'][$i]     ?? '',
-                    'tmp_name' => $files['tmp_name'][$i] ?? '',
-                    'error'    => $files['error'][$i]    ?? UPLOAD_ERR_NO_FILE,
-                    'size'     => $files['size'][$i]     ?? 0,
-                ];
-                if ($single['error'] !== UPLOAD_ERR_OK || $single['tmp_name'] === '') {
-                    continue;
-                }
-
-                $up = upload_item_photo($single);
-                if (!$up['success']) {
-                    return ['success' => false, 'error' => $up['error']];
-                }
-                $uploadedPaths[] = $up['path'];
-            }
+        $up = $this->uploadItemPhotos($files, self::MAX_IMAGES);
+        if (!$up['success']) {
+            return ['success' => false, 'error' => $up['error']];
         }
-
-        if (count($uploadedPaths) > self::MAX_IMAGES) {
-            // Hapus file yang sudah terlanjur diupload
-            foreach ($uploadedPaths as $p) {
-                @unlink(ROOT_PATH . '/' . $p);
-            }
-            return ['success' => false, 'error' => 'Maksimal ' . self::MAX_IMAGES . ' foto per barang.'];
-        }
-
+        $uploadedPaths = $up['paths'];
         $imageUrl = $uploadedPaths[0] ?? null;
 
         $sql = "INSERT INTO items (
@@ -367,6 +394,8 @@ class ItemService
                 ) RETURNING id";
 
         try {
+            $this->db->beginTransaction();
+            
             $stmt = $this->db->prepare($sql);
             $stmt->execute([
                 'sid'   => $sellerId,
@@ -378,28 +407,30 @@ class ItemService
                 'loc'   => $locationInfo,
                 'img'   => $imageUrl
             ]);
-            $itemId = $stmt->fetchColumn();
+            $itemId = (int)$stmt->fetchColumn();
 
-            if ($itemId && $uploadedPaths) {
-                $stmtImg = $this->db->prepare(
-                    "INSERT INTO item_images (item_id, path, sort_order) VALUES (?, ?, ?)"
-                );
-                foreach ($uploadedPaths as $i => $p) {
-                    $stmtImg->execute([$itemId, $p, $i + 1]);
-                }
+            $stmtImg = $this->db->prepare(
+                "INSERT INTO item_images (item_id, path, sort_order) VALUES (?, ?, ?)"
+            );
+            foreach ($uploadedPaths as $i => $p) {
+                $stmtImg->execute([$itemId, $p, $i + 1]);
             }
 
+            $this->db->commit();
             return ['success' => true, 'item_id' => $itemId];
         } catch (PDOException $e) {
-            // Gagal DB → bersihkan file yang sudah terlanjur diupload
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             foreach ($uploadedPaths as $p) {
                 @unlink(ROOT_PATH . '/' . $p);
             }
-            return ['success' => false, 'error' => 'Gagal menyimpan barang: ' . $e->getMessage()];
+            error_log('createItem: ' . $e->getMessage());
+            return ['success' => false, 'error' => 'Gagal menyimpan barang. Silakan coba lagi.'];
         }
     }
 
-    /**
+        /**
      * Update barang milik penjual. Status selalu reset ke 'menunggu_persetujuan'
      * dan foto baru di-append (tidak menimpa foto lama).
      */
@@ -410,54 +441,31 @@ class ItemService
             return ['success' => false, 'error' => 'Anda tidak memiliki hak akses untuk mengedit barang ini.'];
         }
 
-        if ($current['status'] === 'terjual' || $current['status'] === 'dihapus' || $current['status'] === 'booking') {
+        if (in_array($current['status'], ['terjual', 'dihapus', 'booking'], true)) {
             return ['success' => false, 'error' => 'Saat ini barang tidak dapat diubah.'];
         }
 
-        $title = trim($data['title'] ?? '');
-        $categoryId = (int)($data['category_id'] ?? 0);
-        $price = (float)($data['price'] ?? 0);
-        $condition = $data['condition'] ?? '';
-        $description = trim($data['description'] ?? '');
+        $title        = trim($data['title'] ?? '');
+        $categoryId   = (int)($data['category_id'] ?? 0);
+        $price        = (float)($data['price'] ?? 0);
+        $condition    = $data['condition'] ?? '';
+        $description  = trim($data['description'] ?? '');
         $locationInfo = trim($data['location_info'] ?? '');
 
         if (empty($title) || empty($categoryId) || $price < 0 || empty($condition) || empty($description)) {
             return ['success' => false, 'error' => 'Mohon lengkapi seluruh kolom wajib.'];
         }
 
-        // Upload foto tambahan (append, tidak menimpa yang lama)
-        $newPaths = [];
-        if ($files && !empty($files['name']) && is_array($files['name'])) {
-            foreach ($files['name'] as $i => $name) {
-                $single = [
-                    'name'     => $files['name'][$i]     ?? '',
-                    'type'     => $files['type'][$i]     ?? '',
-                    'tmp_name' => $files['tmp_name'][$i] ?? '',
-                    'error'    => $files['error'][$i]    ?? UPLOAD_ERR_NO_FILE,
-                    'size'     => $files['size'][$i]     ?? 0,
-                ];
-                if ($single['error'] !== UPLOAD_ERR_OK || $single['tmp_name'] === '') {
-                    continue;
-                }
-
-                $up = upload_item_photo($single);
-                if (!$up['success']) {
-                    return ['success' => false, 'error' => $up['error']];
-                }
-                $newPaths[] = $up['path'];
-            }
-        }
-
-        // Batasi total: existing + new <= MAX_IMAGES
+        // Hitung sisa slot foto dulu, sebelum memindahkan file apa pun
         $stmtCount = $this->db->prepare("SELECT COUNT(*) FROM item_images WHERE item_id = ?");
         $stmtCount->execute([$itemId]);
         $existingCount = (int)$stmtCount->fetchColumn();
-        if ($existingCount + count($newPaths) > self::MAX_IMAGES) {
-            foreach ($newPaths as $p) {
-                @unlink(ROOT_PATH . '/' . $p);
-            }
-            return ['success' => false, 'error' => 'Total foto maksimal ' . self::MAX_IMAGES . '. Barang ini sudah memiliki ' . $existingCount . ' foto.'];
+
+        $up = $this->uploadItemPhotos($files, max(0, self::MAX_IMAGES - $existingCount));
+        if (!$up['success']) {
+            return ['success' => false, 'error' => $up['error']];
         }
+        $newPaths = $up['paths'];
 
         // State machine: edit apa pun → kembali ke review admin
         $newStatus = 'menunggu_persetujuan';
@@ -466,19 +474,43 @@ class ItemService
         try {
             $this->db->beginTransaction();
 
-            $sql = "UPDATE items 
-                    SET title = :title, 
-                        category_id = :cid, 
-                        price = :price, 
-                        condition = :cond, 
-                        description = :desc, 
-                        location_info = :loc, 
-                        status = :status, 
+            // Kunci baris barang: mencegah dua edit bersamaan melewati batas foto
+            // dan mencegah status 'booking' tertimpa bila ada yang memesan saat ini
+            $lock = $this->db->prepare("SELECT status FROM items WHERE id = ? AND seller_id = ? FOR UPDATE");
+            $lock->execute([$itemId, $sellerId]);
+            $lockedStatus = $lock->fetchColumn();
+
+            if ($lockedStatus === false || in_array($lockedStatus, ['terjual', 'dihapus', 'booking'], true)) {
+                $this->db->rollBack();
+                foreach ($newPaths as $p) {
+                    @unlink(ROOT_PATH . '/' . $p);
+                }
+                return ['success' => false, 'error' => 'Saat ini barang tidak dapat diubah.'];
+            }
+
+            // Hitung ulang di dalam kunci
+            $stmtCount->execute([$itemId]);
+            if ((int)$stmtCount->fetchColumn() + count($newPaths) > self::MAX_IMAGES) {
+                $this->db->rollBack();
+                foreach ($newPaths as $p) {
+                    @unlink(ROOT_PATH . '/' . $p);
+                }
+                return ['success' => false, 'error' => 'Total foto maksimal ' . self::MAX_IMAGES . '.'];
+            }
+
+            $stmt = $this->db->prepare(
+                "UPDATE items
+                    SET title = :title,
+                        category_id = :cid,
+                        price = :price,
+                        condition = :cond,
+                        description = :desc,
+                        location_info = :loc,
+                        status = :status,
                         rejection_reason = :rej,
                         updated_at = NOW()
-                    WHERE id = :id AND seller_id = :sid";
-
-            $stmt = $this->db->prepare($sql);
+                  WHERE id = :id AND seller_id = :sid"
+            );
             $stmt->execute([
                 'title'  => $title,
                 'cid'    => $categoryId,
@@ -489,7 +521,7 @@ class ItemService
                 'status' => $newStatus,
                 'rej'    => $rejectionReason,
                 'id'     => $itemId,
-                'sid'    => $sellerId
+                'sid'    => $sellerId,
             ]);
 
             // Simpan foto baru (append)
@@ -517,12 +549,15 @@ class ItemService
             $this->db->commit();
             return ['success' => true, 'new_status' => $newStatus];
         } catch (PDOException $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             // Bersihkan file yang gagal tersimpan
             foreach ($newPaths as $p) {
                 @unlink(ROOT_PATH . '/' . $p);
             }
-            return ['success' => false, 'error' => 'Gagal memperbarui barang: ' . $e->getMessage()];
+            error_log('updateItem: ' . $e->getMessage());
+            return ['success' => false, 'error' => 'Gagal memperbarui barang. Silakan coba lagi.'];
         }
     }
 
@@ -555,61 +590,6 @@ class ItemService
     }
 
     /**
-     * Proses array $_FILES multi-file ("photo[]"), upload & simpan ke item_images.
-     * Foto pertama yang berhasil = cover (dipakai untuk items.image_url).
-     */
-    private function saveItemImages(int $itemId, ?array $files, int $startSort = 1): array
-    {
-        if (empty($files) || empty($files['name']) || !is_array($files['name'])) {
-            return ['success' => true, 'cover' => null, 'saved' => 0];
-        }
-
-        $stmt = $this->db->prepare("SELECT COUNT(*) FROM item_images WHERE item_id = ?");
-        $stmt->execute([$itemId]);
-        $existing = (int)$stmt->fetchColumn();
-        $room = max(0, self::MAX_IMAGES - $existing);
-        if ($room === 0) {
-            return ['success' => false, 'error' => 'Maksimal ' . self::MAX_IMAGES . ' foto per barang.'];
-        }
-
-        $saved = 0;
-        $cover = null;
-        $fileCount = count($files['name']);
-
-        for ($i = 0; $i < $fileCount && $saved < $room; $i++) {
-            $single = [
-                'name'     => $files['name'][$i]     ?? '',
-                'type'     => $files['type'][$i]     ?? '',
-                'tmp_name' => $files['tmp_name'][$i] ?? '',
-                'error'    => $files['error'][$i]    ?? UPLOAD_ERR_NO_FILE,
-                'size'     => $files['size'][$i]     ?? 0,
-            ];
-
-            if ($single['error'] !== UPLOAD_ERR_OK || $single['tmp_name'] === '') {
-                continue;
-            }
-
-            $up = upload_item_photo($single);
-            if (!$up['success']) {
-                continue;
-            }
-
-            $sort = $startSort + $saved;
-            $stmtImg = $this->db->prepare(
-                "INSERT INTO item_images (item_id, path, sort_order) VALUES (?, ?, ?)"
-            );
-            $stmtImg->execute([$itemId, $up['path'], $sort]);
-
-            if ($saved === 0) {
-                $cover = $up['path'];
-            }
-            $saved++;
-        }
-
-        return ['success' => true, 'cover' => $cover, 'saved' => $saved];
-    }
-
-    /**
      * Hapus file fisik semua foto milik barang (URL eksternal di-skip).
      */
     private function deleteItemImageFiles(int $itemId): void
@@ -621,5 +601,54 @@ class ItemService
                 @unlink(ROOT_PATH . '/' . ltrim($path, '/'));
             }
         }
+    }
+
+        public function deleteImage(int $itemId, int $sellerId, string $path): array
+    {
+        $current = $this->getItemDetail($itemId);
+        if (!$current || (int)$current['seller_id'] !== $sellerId) {
+            return ['success' => false, 'error' => 'Anda tidak memiliki hak akses.'];
+        }
+        if (in_array($current['status'], ['terjual', 'dihapus', 'booking'], true)) {
+            return ['success' => false, 'error' => 'Saat ini barang tidak dapat diubah.'];
+        }
+
+        try {
+            $this->db->beginTransaction();
+
+            $del = $this->db->prepare("DELETE FROM item_images WHERE item_id = ? AND path = ?");
+            $del->execute([$itemId, $path]);
+            if ($del->rowCount() === 0) {
+                $this->db->rollBack();
+                return ['success' => false, 'error' => 'Foto tidak ditemukan.'];
+            }
+
+            // Cover baru = foto pertama yang tersisa (atau NULL bila habis)
+            $next = $this->db->prepare(
+                "SELECT path FROM item_images WHERE item_id = ? ORDER BY sort_order, id LIMIT 1"
+            );
+            $next->execute([$itemId]);
+            $cover = $next->fetchColumn() ?: null;
+
+            $upd = $this->db->prepare(
+                "UPDATE items SET image_url = :img, status = 'menunggu_persetujuan', updated_at = NOW()
+                 WHERE id = :id AND seller_id = :sid"
+            );
+            $upd->execute(['img' => $cover, 'id' => $itemId, 'sid' => $sellerId]);
+
+            $this->db->commit();
+        } catch (PDOException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log('deleteImage: ' . $e->getMessage());
+            return ['success' => false, 'error' => 'Gagal menghapus foto.'];
+        }
+
+        // File fisik dihapus SETELAH commit
+        if ($path !== '' && !str_starts_with($path, 'http')) {
+            @unlink(ROOT_PATH . '/' . ltrim($path, '/'));
+        }
+        return ['success' => true];
     }
 }
