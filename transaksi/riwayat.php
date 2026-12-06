@@ -220,14 +220,20 @@ include __DIR__ . '/../views/partials/header.php';
                                         <?php endif; ?>
                                     </div>
 
+                                    <?php require __DIR__ . '/../views/partials/tx-photos.php'; ?>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <?php if ($tx['status'] === 'pending'): ?>
                                             <?php if (!empty($tx['seller_confirmed_at'])): ?>
                                                 <!-- Konfirmasi COD Selesai (Aktif saat penjual sudah menyerahkan barang) -->
-                                                <form action="<?= BASE_URL ?>/transaksi/selesai.php" method="POST" onsubmit="return confirm('Konfirmasi bahwa Anda sudah menerima barang dengan baik dan pembayaran telah diserahkan?')">
+                                                <form action="<?= BASE_URL ?>/transaksi/selesai.php" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" onsubmit="return confirm('Konfirmasi bahwa Anda sudah menerima barang dengan baik dan pembayaran telah diserahkan?')">
                                                     <?= csrf_field() ?>
                                                     <input type="hidden" name="tx_id" value="<?= $tx['id'] ?>">
                                                     <input type="hidden" name="tab" value="buying">
+                                                    <label class="text-[11px] text-slate-600">
+                                                        <span class="block font-semibold mb-0.5">Foto barang yang diterima (opsional, maks 2MB)</span>
+                                                        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"
+                                                               class="text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-100 file:text-slate-700">
+                                                    </label>
                                                     <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5">
                                                         <span>✓</span> Konfirmasi Terima Barang & Selesai
                                                     </button>
@@ -434,14 +440,20 @@ include __DIR__ . '/../views/partials/header.php';
                                         <?php endif; ?>
                                     </div>
 
+                                    <?php require __DIR__ . '/../views/partials/tx-photos.php'; ?>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <?php if ($tx['status'] === 'pending'): ?>
                                             <?php if (empty($tx['seller_confirmed_at'])): ?>
                                                 <!-- Konfirmasi Serah Barang Penjual (Tahap 1) -->
-                                                <form action="<?= BASE_URL ?>/transaksi/selesai.php" method="POST" onsubmit="return confirm('Konfirmasi bahwa barang telah diserahkan dan uang pembayaran telah Anda terima dari pembeli?')">
+                                                <form action="<?= BASE_URL ?>/transaksi/selesai.php" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" onsubmit="return confirm('Konfirmasi bahwa barang telah diserahkan dan uang pembayaran telah Anda terima dari pembeli?')">
                                                     <?= csrf_field() ?>
                                                     <input type="hidden" name="tx_id" value="<?= $tx['id'] ?>">
                                                     <input type="hidden" name="tab" value="selling">
+                                                    <label class="text-[11px] text-slate-600">
+                                                        <span class="block font-semibold mb-0.5">Foto bukti serah terima (wajib, maks 2MB)</span>
+                                                        <input type="file" name="photo" required accept="image/jpeg,image/png,image/webp"
+                                                               class="text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-emerald-50 file:text-emerald-700">
+                                                    </label>                                
                                                     <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors shadow-xs flex items-center gap-1.5">
                                                         <span>✓</span> Konfirmasi Serah Barang
                                                     </button>
