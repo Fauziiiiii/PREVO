@@ -16,6 +16,7 @@ DROP TABLE IF EXISTS cod_locations CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 DROP TABLE IF EXISTS item_images CASCADE;
 DROP TABLE IF EXISTS password_resets CASCADE;
+DROP TABLE IF EXISTS transaction_photos CASCADE;
 DROP TYPE IF EXISTS user_role CASCADE;
 DROP TYPE IF EXISTS item_condition CASCADE;
 DROP TYPE IF EXISTS item_status CASCADE;
@@ -275,6 +276,23 @@ CREATE TABLE IF NOT EXISTS item_images (
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ============================================
+-- TABEL 9: Transaction Photos
+-- Bukti serah terima COD: handover = diunggah penjual, receipt = di unggah pembeli
+-- ============================================
+CREATE TABLE IF NOT EXISTS transaction_photos (
+    id             SERIAL PRIMARY KEY,
+    transaction_id INT          NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
+    uploader_id    INT          NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    kind           VARCHAR(10)  NOT NULL CHECK (kind IN ('handover', 'receipt')),
+    path           VARCHAR(255) NOT NULL,
+    created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_transaction_photo_kind UNIQUE (transaction_id, kind)
+);
+
+COMMENT ON TABLE  transaction_photos IS 'Foto bukti serah terima COD: handover = diunggah penjual, receipt = diunggah pembeli';
+COMMENT ON COLUMN transaction_photos.path IS 'Nama file relatif terhadap uploads/handover (disajikan lewat transaksi/foto.php)';
 
 -- ============================================================
 --  INDEXES (untuk performa query umum)
@@ -565,7 +583,8 @@ BEGIN
     SELECT seller_id, status, seller_confirmed_at
     INTO v_seller_id, v_status, v_confirmed
     FROM transactions
-    WHERE id = p_transaction_id;
+    WHERE id = p_transaction_id
+    FOR UPDATE;
 
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Transaksi dengan ID % tidak ditemukan.', p_transaction_id;
@@ -583,13 +602,20 @@ BEGIN
         RAISE EXCEPTION 'Penyerahan barang sudah pernah dikonfirmasi sebelumnya.';
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1 FROM transaction_photos
+        WHERE transaction_id = p_transaction_id
+          AND kind = 'handover'
+          AND uploader_id = p_seller_id
+    ) THEN
+        RAISE EXCEPTION 'Foto bukti serah terima wajib diunggah sebelum konfirmasi.';
+    END IF;
+
     UPDATE transactions
     SET seller_confirmed_at = NOW(),
         expires_at = NULL,
         updated_at = NOW()
     WHERE id = p_transaction_id;
-
-    RAISE NOTICE 'Penjual (ID %) telah mengonfirmasi penyerahan barang untuk transaksi %.', p_seller_id, p_transaction_id;
 END;
 $$;
 
