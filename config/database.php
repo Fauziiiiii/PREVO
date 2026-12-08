@@ -22,6 +22,8 @@ function get_db(): PDO {
                 PDO::ATTR_EMULATE_PREPARES   => false,
             ]);
 
+            $pdo->exec("SET TIME ZONE 'Asia/Jakarta'");
+
             // Panggil rilis booking kedaluwarsa secara berkala (maksimal 1x per 2 menit)
             if (session_status() === PHP_SESSION_ACTIVE) {
                 $lastCheck = $_SESSION['__last_expired_check'] ?? 0;

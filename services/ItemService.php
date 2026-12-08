@@ -38,14 +38,8 @@ class ItemService
         // Filter Pencarian Teks (FTS)
         if (!empty($filters['q'])) {
             $term = trim($filters['q']);
-            $where .= " AND (
-                to_tsvector('simple', i.title || ' ' || i.description) @@ plainto_tsquery('simple', :query_fts)
-                OR i.title ILIKE :query_like
-                OR c.name ILIKE :query_like
-                OR i.location_info ILIKE :query_like
-            )";
+            $where .= " AND i.search_vector @@ plainto_tsquery('indonesian', :query_fts)";
             $params['query_fts'] = $term;
-            $params['query_like'] = '%' . $term . '%';
         }
 
         return ['where' => $where, 'params' => $params];
@@ -54,12 +48,17 @@ class ItemService
     /**
      * Mengambil klausa ORDER BY untuk katalog
      */
-    private function buildCatalogOrder(?string $sort): string {
+    private function buildCatalogOrder(?string $sort, bool $hasQuery = false): string {
         if ($sort === 'termurah') {
             return " ORDER BY (i.status = 'tersedia') DESC, i.price ASC, i.created_at DESC";
         }
         if ($sort === 'termahal') {
             return " ORDER BY (i.status = 'tersedia') DESC, i.price DESC, i.created_at DESC";
+        }
+        if ($hasQuery) {
+            return " ORDER BY (i.status = 'tersedia') DESC,
+                     ts_rank_cd(i.search_vector, plainto_tsquery('indonesian', :query_fts)) DESC,
+                     i.created_at DESC";
         }
         return " ORDER BY (i.status = 'tersedia') DESC, i.created_at DESC";
     }
@@ -81,7 +80,7 @@ class ItemService
                 JOIN users u      ON u.id = i.seller_id
                 LEFT JOIN seller_ratings sr ON sr.seller_id = u.id"
                 . $built['where']
-                . $this->buildCatalogOrder($filters['sort'] ?? 'terbaru');
+                . $this->buildCatalogOrder($filters['sort'] ?? 'terbaru', !empty($filters['q']));
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute($built['params']);
@@ -123,7 +122,7 @@ class ItemService
                 JOIN users u      ON u.id = i.seller_id
                 LEFT JOIN seller_ratings sr ON sr.seller_id = u.id"
                 . $built['where']
-                . $this->buildCatalogOrder($filters['sort'] ?? 'terbaru')
+                . $this->buildCatalogOrder($filters['sort'] ?? 'terbaru', !empty($filters['q']))
                 . " LIMIT :limit OFFSET :offset";
 
         $stmt = $this->db->prepare($sql);
