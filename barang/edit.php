@@ -196,12 +196,20 @@ require_once __DIR__ . '/../views/partials/header.php';
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Foto Produk (Biarkan kosong jika tidak diganti)</label>
 
-                <?php if ($photoSrc): ?>
-                    <div class="mb-3 flex items-center gap-3">
-                        <div class="w-20 h-16 rounded-lg overflow-hidden border border-slate-200 shrink-0">
-                            <img src="<?= $photoSrc ?>" alt="Current" class="w-full h-full object-cover">
-                        </div>
-                        <span class="text-xs text-slate-500">Foto saat ini. Pilih file baru di bawah jika ingin mengganti.</span>
+                <?php if (!empty($item['images'])): ?>
+                    <div class="mb-3 flex flex-wrap gap-3">
+                        <?php foreach ($item['images'] as $idx => $imgPath): ?>
+                            <div class="relative w-20 h-16 rounded-lg overflow-hidden border border-slate-200">
+                                <img src="<?= e(item_image_url($imgPath)) ?>" alt="Foto <?= $idx + 1 ?>" class="w-full h-full object-cover">
+                                <?php if ($idx === 0): ?>
+                                    <span class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[9px] text-center">Cover</span>
+                                <?php endif; ?>
+                                <button type="submit" name="path" value="<?= e($imgPath) ?>" formnovalidate
+                                        formaction="<?= BASE_URL ?>/barang/hapus_foto.php?id=<?= (int)$itemId ?>"
+                                        onclick="return confirm('Hapus foto ini?')"
+                                        class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-xs leading-5">×</button>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
 

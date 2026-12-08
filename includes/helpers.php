@@ -252,3 +252,49 @@ function render_category_icon(?string $iconKey, string $class = 'w-4 h-4'): stri
 
     return '<svg class="' . $safeClass . '" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">' . $svgInner . '</svg>';
 }
+
+/**
+ * Pesan ramah untuk kode error unggahan PHP
+ */
+function upload_error_message(int $code): string {
+    return match ($code) {
+        UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Ukuran foto melebihi batas server (maks 2MB).',
+        UPLOAD_ERR_PARTIAL                        => 'Foto hanya terunggah sebagian. Coba lagi.',
+        UPLOAD_ERR_NO_FILE                        => 'Tidak ada foto yang dipilih.',
+        default                                   => 'Terjadi kesalahan saat mengunggah foto.',
+    };
+}
+
+/**
+ * Unggah foto PRIVAT (bukti serah terima). Nama file acak 128-bit, folder dijaga .htaccess,
+ * dan hanya disajikan lewat skrip PHP yang memeriksa hak akses. Mengembalikan nama file saja.
+ */
+function upload_private_photo(array $file, string $dir): array {
+    $err = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($err !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
+        return ['success' => false, 'error' => upload_error_message($err)];
+    }
+    if (($file['size'] ?? 0) > 2 * 1024 * 1024) {
+        return ['success' => false, 'error' => 'Ukuran foto maksimal 2MB.'];
+    }
+
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    $allowed = ['image/jpeg' => '.jpg', 'image/png' => '.png', 'image/webp' => '.webp'];
+    if (!isset($allowed[$mime]) || @getimagesize($file['tmp_name']) === false) {
+        return ['success' => false, 'error' => 'Format file harus berupa gambar (JPG, PNG, atau WEBP).'];
+    }
+
+    if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+        return ['success' => false, 'error' => 'Folder penyimpanan foto tidak dapat dibuat.'];
+    }
+    $guard = $dir . '/.htaccess';
+    if (!is_file($guard)) {
+        @file_put_contents($guard, "Options -Indexes\n<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n    Deny from all\n</IfModule>\n");
+    }
+
+    $name = bin2hex(random_bytes(16)) . $allowed[$mime];
+    if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name)) {
+        return ['success' => false, 'error' => 'Gagal menyimpan foto di server.'];
+    }
+    return ['success' => true, 'path' => $name];
+}

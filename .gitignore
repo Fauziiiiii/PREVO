@@ -27,3 +27,6 @@ uploads/items/*
 # Internal docs & automated test suites
 docs/
 tests/
+
+# Foto bukti serah terima
+uploads/handover/*

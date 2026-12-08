@@ -27,6 +27,9 @@ define('BASE_URL', rtrim($protocol . $host . $baseFolder, '/'));
 define('ROOT_PATH', realpath(__DIR__ . '/..'));
 define('UPLOAD_PATH', ROOT_PATH . '/uploads/items');
 
+// Foto bukti serah terima COD (tidak boleh diakses langsung; disajikan lewat transaksi/foto.php)
+define('HANDOVER_UPLOAD_PATH', ROOT_PATH . '/uploads/handover');
+
 // Domain email kampus yang diizinkan mendaftar
 define('ALLOWED_EMAIL_DOMAINS', [
     'student.polinema.ac.id',

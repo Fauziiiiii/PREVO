@@ -56,35 +56,113 @@ class TransactionService {
     }
 
     /**
-     * Konfirmasi penyerahan barang oleh penjual via Stored Procedure confirm_seller_handover (Tahap 1)
+     * Konfirmasi penyerahan barang oleh penjual (Tahap 1). Foto bukti WAJIB.
+     * $file = $_FILES['photo'] (satu file). Foto dan konfirmasi disimpan dalam satu transaksi database.
      */
-    public function confirmSellerHandover(int $txId, int $sellerId): array {
+    public function confirmSellerHandover(int $txId, int $sellerId, ?array $file = null): array
+    {
+        return $this->runWithPhoto(
+            'handover',
+            $txId,
+            $sellerId,
+            $file,
+            true,
+            "CALL confirm_seller_handover(:tx_id, :actor_id)",
+            'Gagal mengonfirmasi penyerahan barang.'
+        );
+    }
+
+    /**
+     * Konfirmasi penerimaan barang oleh pembeli (Tahap 2). Foto bukti OPSIONAL.
+     */
+    public function completeTransaction(int $txId, int $actorId, ?array $file = null): array
+    {
+        return $this->runWithPhoto(
+            'receipt',
+            $txId,
+            $actorId,
+            $file,
+            false,
+            "CALL complete_transaction(:tx_id, :actor_id)",
+            'Gagal menyelesaikan transaksi.'
+        );
+    }
+
+    /**
+     * Simpan foto (bila ada) lalu jalankan prosedur tersimpan.
+     */
+    private function runWithPhoto(string $kind, int $txId, int $userId, ?array $file, bool $required, string $callSql, string $fallback): array
+    {
+        $hasFile = is_array($file) && ((int)($file['error'] ?? UPLOAD_ERR_NO_FILE)) !== UPLOAD_ERR_NO_FILE;
+        if (!$hasFile && $required) {
+            return ['success' => false, 'error' => 'Foto bukti serah terima wajib diunggah.'];
+        }
+
+        $savedName = null;
+        if ($hasFile) {
+            $up = upload_private_photo($file, HANDOVER_UPLOAD_PATH);
+            if (!$up['success']) {
+                return ['success' => false, 'error' => $up['error']];
+            }
+            $savedName = $up['path'];
+        }
+        return $this->finalizeWithPhoto($kind, $txId, $userId, $savedName, $callSql, $fallback);
+    }
+
+    /**
+     * Catat foto + panggil prosedur dalam SATU transaksi: kalau salah satu gagal, keduanya dibatalkan dan file fisik dihapus.
+     */
+    private function finalizeWithPhoto(string $kind, int $txId, int $userId, ?string $savedName, string $callSql, string $fallback): array
+    {
         try {
-            $stmt = $this->db->prepare("CALL confirm_seller_handover(:tx_id, :seller_id)");
-            $stmt->execute([
-                'tx_id'     => $txId,
-                'seller_id' => $sellerId
-            ]);
+            $this->db->beginTransaction();
+            if ($savedName !== null) {
+                $this->db->prepare(
+                    "INSERT INTO transaction_photos (transaction_id, uploader_id, kind, path) VALUES (:tx, :uid, :kind, :path)"
+                )->execute(['tx' => $txId, 'uid' => $userId, 'kind' => $kind, 'path' => $savedName]);
+            }
+            $this->db->prepare($callSql)->execute(['tx_id' => $txId, 'actor_id' => $userId]);
+            $this->db->commit();
             return ['success' => true];
         } catch (PDOException $e) {
-            return ['success' => false, 'error' => 'Gagal mengonfirmasi penyerahan barang: ' . $e->getMessage()];
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            if ($savedName !== null) {
+                @unlink(HANDOVER_UPLOAD_PATH . '/' . $savedName);
+            }
+            return ['success' => false, 'error' => $this->dbMessage($e, $fallback)];
         }
     }
 
     /**
-     * Konfirmasi penerimaan barang & COD selesai oleh pembeli via Stored Procedure complete_transaction (Tahap 2)
+     * Ambil pesan RAISE EXCEPTION dari prosedur; error lain dicatat ke log.
      */
-    public function completeTransaction(int $txId, int $actorId): array {
-        try {
-            $stmt = $this->db->prepare("CALL complete_transaction(:tx_id, :actor_id)");
-            $stmt->execute([
-                'tx_id'    => $txId,
-                'actor_id' => $actorId
-            ]);
-            return ['success' => true];
-        } catch (PDOException $e) {
-            return ['success' => false, 'error' => 'Gagal menyelesaikan transaksi: ' . $e->getMessage()];
+    private function dbMessage(PDOException $e, string $fallback): string
+    {
+        $code = $e->errorInfo[0] ?? '';
+        if ($code === 'P0001' && preg_match('/ERROR:\s+(.+?)(?:\R|$)/', (string)($e->errorInfo[2] ?? ''), $m)) {
+            return $m[1];
         }
+        if ($code === '23505') {
+            return 'Foto bukti untuk tahap ini sudah pernah diunggah.';
+        }
+        error_log('[PREVO] ' . $e->getMessage());
+        return $fallback;
+    }
+
+    /**
+     * Data foto + pihak transaksinya, untuk pemeriksaan hak akses di transaksi/foto.php
+     */
+    public function getPhoto(int $photoId): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT p.id, p.path, p.kind, t.buyer_id, t.seller_id
+             FROM transaction_photos p JOIN transactions t ON t.id = p.transaction_id
+             WHERE p.id = :id"
+        );
+        $stmt->execute(['id' => $photoId]);
+        return $stmt->fetch() ?: null;
     }
 
     /**
@@ -120,7 +198,9 @@ class TransactionService {
                        seller.whatsapp AS seller_whatsapp,
                        seller.nim AS seller_nim,
                        r.id AS review_id,
-                       r.rating AS review_rating
+                       r.rating AS review_rating,
+                       (SELECT p.id FROM transaction_photos p WHERE p.transaction_id = t.id AND p.kind = 'handover') AS handover_photo_id,
+                       (SELECT p.id FROM transaction_photos p WHERE p.transaction_id = t.id AND p.kind = 'receipt')  AS receipt_photo_id
                 FROM transactions t
                 JOIN items i ON i.id = t.item_id
                 JOIN categories c ON c.id = i.category_id
