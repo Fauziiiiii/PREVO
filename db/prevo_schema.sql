@@ -307,8 +307,14 @@ CREATE INDEX idx_items_price        ON items(price);
 CREATE INDEX idx_items_created_at   ON items(created_at DESC);
 
 -- Full-text search untuk judul & deskripsi barang (menggunakan konfigurasi 'simple' agar portabel)
-CREATE INDEX idx_items_fts ON items
-    USING GIN (to_tsvector('simple', title || ' ' || description));
+ALTER TABLE items ADD COLUMN IF NOT EXISTS search_vector tsvector
+GENERATED ALWAYS AS (
+  setweight(to_tsvector('indonesian', coalesce(title,'')), 'A') ||
+  setweight(to_tsvector('indonesian', coalesce(description,'')), 'D')
+) STORED;
+
+CREATE INDEX idx_items_search_vector
+    ON items USING GIN (search_vector);
 
 -- Favorites
 CREATE INDEX idx_favorites_user_id  ON favorites(user_id);
