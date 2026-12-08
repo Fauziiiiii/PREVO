@@ -1,6 +1,17 @@
 <?php
     $user = current_user();
     $searchQuery = $_GET['q'] ?? '';
+
+    // Jumlah notifikasi belum dibaca
+    $unreadNotifications = 0;
+    if (is_logged_in()) {
+        try {
+            require_once __DIR__ . '/../../services/NotificationService.php';
+            $unreadNotifications = (new NotificationService())->unreadCount((int)$user['id']);
+        } catch (Throwable $e) {
+            $unreadNotifications = 0;
+        }
+    }
 ?>
 <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 text-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -59,6 +70,12 @@
                         </div>
                     <?php endif; ?>
 
+                    <!-- Lonceng Notifikasi -->
+                    <a href="<?= BASE_URL ?>/notifikasi/index.php" title="Notifikasi" class="relative p-1.5 text-slate-300 hover:text-white">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 11-6 0"/></svg>
+                        <span id="notifBadge" class="<?= $unreadNotifications > 0 ? '' : 'hidden' ?> absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-4 text-center"><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span>
+                    </a>
+                    
                     <!-- User Profile Icon / Name -->
                     <div class="relative flex items-center pl-2 border-l border-slate-700">
                         <a href="<?= BASE_URL ?>/auth/profil.php" class="flex items-center gap-2 hover:opacity-90">
@@ -195,3 +212,23 @@ function toggleMobileNav() {
     }
 }
 </script>
+<?php if (is_logged_in()): ?>
+<script>
+// Perbarui angka lonceng tiap 30 detik (hanya saat tab terlihat)
+(function () {
+    const badge = document.getElementById('notifBadge');
+    if (!badge) return;
+    async function refresh() {
+        if (document.hidden) return;
+        try {
+            const r = await fetch('<?= BASE_URL ?>/notifikasi/jumlah.php', {credentials: 'same-origin'});
+            if (!r.ok) return;
+            const n = (await r.json()).unread || 0;
+            badge.textContent = n > 99 ? '99+' : n;
+            badge.classList.toggle('hidden', n === 0);
+        } catch (e) { /* abaikan, coba lagi nanti */ }
+    }
+    setInterval(refresh, 30000);
+})();
+</script>
+<?php endif; ?>
