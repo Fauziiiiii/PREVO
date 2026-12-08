@@ -36,6 +36,9 @@ define('ALLOWED_EMAIL_DOMAINS', [
     'polinema.ac.id'
 ]);
 
+// Set timezone default ke Asia/Jakarta
+date_default_timezone_set('Asia/Jakarta');
+
 // Jurusan & Program Studi di Polinema (untuk form registrasi & profil)
 define('JURUSAN_POLINEMA', [
     'Teknologi Informasi' => [
