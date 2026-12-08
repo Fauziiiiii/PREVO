@@ -294,6 +294,22 @@ CREATE TABLE IF NOT EXISTS transaction_photos (
 COMMENT ON TABLE  transaction_photos IS 'Foto bukti serah terima COD: handover = diunggah penjual, receipt = diunggah pembeli';
 COMMENT ON COLUMN transaction_photos.path IS 'Nama file relatif terhadap uploads/handover (disajikan lewat transaksi/foto.php)';
 
+-- ============================================
+-- TABEL 9: Notifications
+-- Notifikasi untuk user (dibuat oleh trigger & stored procedure)
+-- ============================================
+CREATE TABLE IF NOT EXISTS notifications (
+    id         BIGSERIAL PRIMARY KEY,
+    user_id    INT          NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type       VARCHAR(30)  NOT NULL,
+    title      VARCHAR(120) NOT NULL,
+    body       TEXT         NOT NULL DEFAULT '',
+    link       VARCHAR(255),
+    is_read    BOOLEAN      NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_notification_link CHECK (link IS NULL OR (link LIKE '/%' AND link NOT LIKE '//%'))
+);
+
 -- ============================================================
 --  INDEXES (untuk performa query umum)
 -- ============================================================
@@ -338,6 +354,10 @@ CREATE INDEX idx_pwreset_token ON password_resets(token_hash);
 
 -- Multiple Images
 CREATE INDEX idx_item_images_item ON item_images(item_id, sort_order);
+
+-- Index untuk notifikasi: menampilkan notifikasi terbaru per user, dan menampilkan notifikasi belum dibaca
+CREATE INDEX idx_notifications_unread ON notifications(user_id) WHERE is_read = FALSE;
+CREATE INDEX idx_notifications_user   ON notifications(user_id, created_at DESC);
 
 -- ============================================================
 --  TRIGGERS: Auto-update updated_at & Sinkronisasi Status Item
@@ -397,6 +417,104 @@ CREATE TRIGGER sync_item_status_after_transaction_update
 COMMENT ON FUNCTION trigger_sync_item_status IS
     'Trigger: Otomatis sinkron status item (terjual/tersedia) saat status transaksi berubah (selesai/dibatalkan)';
 
+-- ============================================================
+--  TRIGGERS: Notifikasi Otomatis
+-- ============================================================
+CREATE OR REPLACE FUNCTION notify_user(
+    p_user_id INT, p_type TEXT, p_title TEXT, p_body TEXT, p_link TEXT DEFAULT NULL
+) RETURNS VOID AS $$
+BEGIN
+    INSERT INTO notifications (user_id, type, title, body, link)
+    VALUES (p_user_id, p_type, left(p_title, 120), p_body, p_link);
+END;
+$$ LANGUAGE plpgsql;
+
+-- ---------- Transaksi ----------
+CREATE OR REPLACE FUNCTION trigger_notify_transaction() RETURNS TRIGGER AS $$
+DECLARE
+    v_title TEXT;
+BEGIN
+    SELECT title INTO v_title FROM items WHERE id = NEW.item_id;
+
+    IF TG_OP = 'INSERT' THEN
+        PERFORM notify_user(NEW.seller_id, 'booking_baru', 'Barangmu dibooking',
+            format('"%s" dibooking pembeli. Hubungi pembeli lewat WhatsApp dan atur titik temu COD.', v_title),
+            '/transaksi/riwayat.php?tab=selling');
+        RETURN NEW;
+    END IF;
+
+    IF OLD.status = 'pending' AND NEW.status = 'selesai' THEN
+        PERFORM notify_user(NEW.seller_id, 'transaksi_selesai', 'Transaksi selesai',
+            format('Pembeli sudah mengonfirmasi menerima "%s". Transaksi ditutup.', v_title),
+            '/transaksi/riwayat.php?tab=selling');
+    ELSIF OLD.status = 'pending' AND NEW.status = 'dibatalkan' THEN
+        PERFORM notify_user(NEW.seller_id, 'transaksi_batal', 'Transaksi dibatalkan',
+            format('Booking "%s" dibatalkan atau kedaluwarsa. Barang tersedia kembali.', v_title),
+            '/transaksi/riwayat.php?tab=selling');
+        PERFORM notify_user(NEW.buyer_id, 'transaksi_batal', 'Transaksi dibatalkan',
+            format('Booking "%s" dibatalkan atau kedaluwarsa.', v_title),
+            '/transaksi/riwayat.php?tab=buying');
+    ELSIF OLD.seller_confirmed_at IS NULL AND NEW.seller_confirmed_at IS NOT NULL THEN
+        PERFORM notify_user(NEW.buyer_id, 'serah_terima', 'Penjual sudah menyerahkan barang',
+            format('Periksa "%s", lalu konfirmasi terima barang agar transaksi selesai.', v_title),
+            '/transaksi/riwayat.php?tab=buying');
+    ELSIF NEW.status = 'pending'
+          AND (OLD.meetup_location, OLD.meetup_time, OLD.agreed_price)
+              IS DISTINCT FROM (NEW.meetup_location, NEW.meetup_time, NEW.agreed_price) THEN
+        PERFORM notify_user(NEW.buyer_id, 'jadwal_cod', 'Jadwal atau harga COD diperbarui',
+            format('Penjual memperbarui kesepakatan COD untuk "%s". Cek detailnya.', v_title),
+            '/transaksi/riwayat.php?tab=buying');
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER notify_on_transaction_change
+    AFTER INSERT OR UPDATE ON transactions
+    FOR EACH ROW EXECUTE FUNCTION trigger_notify_transaction();
+
+-- ---------- Moderasi barang ----------
+CREATE OR REPLACE FUNCTION trigger_notify_item_status() RETURNS TRIGGER AS $$
+BEGIN
+    IF OLD.status = 'menunggu_persetujuan' AND NEW.status = 'tersedia' THEN
+        PERFORM notify_user(NEW.seller_id, 'barang_disetujui', 'Barangmu disetujui',
+            format('"%s" sudah tayang di katalog.', NEW.title),
+            '/barang/detail.php?id=' || NEW.id);
+    ELSIF OLD.status = 'menunggu_persetujuan' AND NEW.status = 'ditolak' THEN
+        PERFORM notify_user(NEW.seller_id, 'barang_ditolak', 'Barangmu ditolak admin',
+            format('"%s" ditolak. Alasan: %s', NEW.title, coalesce(NEW.rejection_reason, '-')),
+            '/barang/kelola.php');
+    ELSIF NEW.status = 'menunggu_persetujuan' AND OLD.status <> 'menunggu_persetujuan' THEN
+        INSERT INTO notifications (user_id, type, title, body, link)
+        SELECT u.id, 'moderasi_baru', 'Barang menunggu persetujuan',
+               format('"%s" perlu ditinjau.', NEW.title), '/admin/moderasi.php'
+        FROM users u WHERE u.role = 'admin';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER notify_on_item_status
+    AFTER UPDATE OF status ON items
+    FOR EACH ROW EXECUTE FUNCTION trigger_notify_item_status();
+
+CREATE OR REPLACE FUNCTION trigger_notify_item_insert() RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.status = 'menunggu_persetujuan' THEN
+        INSERT INTO notifications (user_id, type, title, body, link)
+        SELECT u.id, 'moderasi_baru', 'Barang menunggu persetujuan',
+               format('"%s" perlu ditinjau.', NEW.title), '/admin/moderasi.php'
+        FROM users u WHERE u.role = 'admin';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER notify_on_item_insert
+    AFTER INSERT ON items
+    FOR EACH ROW EXECUTE FUNCTION trigger_notify_item_insert();
+    
 -- ============================================================
 --  STORED PROCEDURES: Operasi Bisnis Transaksional
 -- ============================================================
