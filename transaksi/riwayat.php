@@ -531,8 +531,16 @@ include __DIR__ . '/../views/partials/header.php';
 
                                         <div>
                                             <label class="block text-xs font-semibold text-slate-700 mb-1">Rencana Waktu Janjian</label>
-                                            <input type="datetime-local" name="meetup_time" value="<?= !empty($tx['meetup_time']) ? date('Y-m-d\TH:i', strtotime($tx['meetup_time'])) : '' ?>"
-                                                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-900">
+                                            <?php
+                                                $minMeetup = date('Y-m-d\TH:i', time() + 300);
+                                                $curMeetup = !empty($tx['meetup_time']) ? date('Y-m-d\TH:i', strtotime($tx['meetup_time'])) : '';                                    
+                                                $valMeetup = ($curMeetup !== '' && $curMeetup >= $minMeetup) ? $curMeetup : '';
+                                            ?>
+                                            <input type="datetime-local" name="meetup_time" min="<?= $minMeetup ?>" value="<?= $valMeetup ?>"
+                                                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-900">
+                                            <?php if ($curMeetup !== '' && $valMeetup === ''): ?>
+                                                <p class="text-[11px] text-amber-600 mt-1">Jadwal sebelumnya sudah lewat. Pilih waktu baru, atau kosongkan untuk mempertahankan jadwal lama.</p>
+                                            <?php endif; ?>
                                         </div>
 
                                         <div class="flex items-center justify-end gap-2 pt-2">
