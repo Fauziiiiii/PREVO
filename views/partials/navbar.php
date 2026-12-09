@@ -212,6 +212,8 @@ function toggleMobileNav() {
     }
 }
 </script>
+<<<<<<< Updated upstream
+=======
 <?php if (is_logged_in()): ?>
 <script>
 // Perbarui angka lonceng tiap 30 detik (hanya saat tab terlihat)
@@ -229,6 +231,10 @@ function toggleMobileNav() {
         } catch (e) { /* abaikan, coba lagi nanti */ }
     }
     setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) refresh();
+    });
 })();
 </script>
 <?php endif; ?>
+>>>>>>> Stashed changes
