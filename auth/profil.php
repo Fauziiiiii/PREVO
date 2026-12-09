@@ -80,7 +80,7 @@ $stmtReview->execute(['seller_id' => $targetId]);
 $userReviews = $stmtReview->fetchAll();
 
 // Ambil riwayat transaksi HANYA jika pengunjung memiliki otorisasi Admin
-$txTab = in_array($_GET['tx_tab'] ?? '', ['buying', 'selling'], true) ? $_GET['tx_tab'] : 'buying';
+$txTab = in_array($_GET['tx_tab'] ?? '', ['buying', 'selling'], true) ? $_GET['tx_tab'] : null;
 $buyingTransactions = [];
 $sellingTransactions = [];
 if ($canViewTransactionHistory) {
@@ -90,6 +90,9 @@ if ($canViewTransactionHistory) {
         $buyingTransactions = $txData['buying'];
         $sellingTransactions = $txData['selling'];
     }
+}
+if ($txTab === null) {
+    $txTab = (empty($buyingTransactions) && !empty($sellingTransactions)) ? 'selling' : 'buying';
 }
 
 require_once __DIR__ . '/../views/partials/header.php';
