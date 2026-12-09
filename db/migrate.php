@@ -1,100 +1,153 @@
 <?php
 // ============================================================
-//  PREVO - Database Migration & Seeding CLI Helper
+//  PREVO - Database Setup CLI (schema + seed)
+//
+//  Pemakaian:
+//    php db/migrate.php                 # database baru/kosong: schema + seed
+//    php db/migrate.php --force         # database berisi data: HAPUS SEMUA lalu buat ulang
+//    php db/migrate.php --no-seed       # schema saja (tanpa akun demo)
+//
+//  PERINGATAN: schema ini MENGHAPUS semua tabel. Hanya untuk database baru/dev.
+//  Untuk database yang sudah berjalan, pakai file di db/migrations/.
 // ============================================================
+
+// Hanya boleh dijalankan dari terminal. Kalau folder db/ terbuka lewat web,
+// siapa pun tidak boleh bisa memicu reset database dari browser.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 
 require_once __DIR__ . '/../config/app.php';
 
+function fail(string $msg): never
+{
+    fwrite(STDERR, "\n❌ {$msg}\n");
+    exit(1);
+}
+
+$args    = array_slice($argv, 1);
+$force   = in_array('--force', $args, true);
+$noSeed  = in_array('--no-seed', $args, true);
+foreach ($args as $a) {
+    if (!in_array($a, ['--force', '--no-seed'], true)) {
+        fail("Opsi tidak dikenal: {$a}\nOpsi yang tersedia: --force, --no-seed");
+    }
+}
+
+$host   = getenv('DB_HOST') ?: 'localhost';
+$port   = getenv('DB_PORT') ?: '5432';
+$dbname = getenv('DB_NAME') ?: 'prevo';
+$user   = getenv('DB_USER') ?: 'postgres';
+$pass   = getenv('DB_PASS') ?: 'postgres16';
+$isProd = strtolower((string)getenv('APP_ENV')) === 'production';
+
+// Nama database dipakai sebagai identifier SQL, jadi dibatasi huruf/angka/underscore
+if (!preg_match('/^[A-Za-z0-9_]{1,63}$/', $dbname)) {
+    fail("DB_NAME tidak valid: hanya huruf, angka, dan underscore (maks 63 karakter).");
+}
+// Akun demo berkata sandi publik; jangan pernah dimuat di production
+if ($isProd && !$noSeed) {
+    fail("APP_ENV=production: seed data (akun demo dengan sandi publik) ditolak.\nJalankan dengan --no-seed.");
+}
+
 echo "====================================================\n";
-echo "       PREVO DATABASE MIGRATION & SEEDING           \n";
+echo "       PREVO DATABASE SETUP (schema + seed)         \n";
 echo "====================================================\n\n";
 
-$host = getenv('DB_HOST') ?: 'localhost';
-$port = getenv('DB_PORT') ?: '5432';
-$dbname = getenv('DB_NAME') ?: 'prevo';
-$user = getenv('DB_USER') ?: 'postgres';
-$pass = getenv('DB_PASS') ?: 'postgres16';
+$opts = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
 
-// 1. Cek / Buat Database 'prevo' jika belum ada
+// 1. Buat database bila belum ada
 try {
-    $dsnDefault = "pgsql:host={$host};port={$port};dbname=postgres;options='--client_encoding=UTF8'";
-    $pdoInit = new PDO($dsnDefault, $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-
-    $checkDb = $pdoInit->query("SELECT 1 FROM pg_database WHERE datname = '{$dbname}'")->fetchColumn();
-    if (!$checkDb) {
-        echo "[1/3] Database '{$dbname}' belum ada. Membuat database baru...\n";
-        $pdoInit->exec("CREATE DATABASE \"{$dbname}\" ENCODING 'UTF8'");
-        echo "      ✓ Database '{$dbname}' berhasil dibuat.\n";
+    $init = new PDO("pgsql:host={$host};port={$port};dbname=postgres;options='--client_encoding=UTF8'", $user, $pass, $opts);
+    $st = $init->prepare('SELECT 1 FROM pg_database WHERE datname = :n');
+    $st->execute(['n' => $dbname]);
+    if (!$st->fetchColumn()) {
+        $init->exec("CREATE DATABASE \"{$dbname}\" ENCODING 'UTF8' TEMPLATE template0");
+        echo "[1/4] Database '{$dbname}' dibuat.\n";
     } else {
-        echo "[1/3] Database '{$dbname}' sudah tersedia.\n";
+        echo "[1/4] Database '{$dbname}' sudah ada.\n";
     }
 } catch (PDOException $e) {
-    echo "⚠️ Peringatan saat cek database default: " . $e->getMessage() . "\n";
-    echo "   Mencoba langsung koneksi ke '{$dbname}'...\n";
+    echo "⚠️  Tidak bisa memeriksa/membuat database lewat 'postgres': " . $e->getMessage() . "\n";
+    echo "    Mencoba langsung terhubung ke '{$dbname}'...\n";
 }
 
-// 2. Hubungkan ke database 'prevo'
-$dsnTarget = "pgsql:host={$host};port={$port};dbname={$dbname};options='--client_encoding=UTF8'";
+// 2. Hubungkan ke database target
 try {
-    $db = new PDO($dsnTarget, $user, $pass, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
-    ]);
-    echo "[2/3] Terhubung ke database '{$dbname}'.\n";
+    $db = new PDO("pgsql:host={$host};port={$port};dbname={$dbname};options='--client_encoding=UTF8'", $user, $pass, $opts);
+    echo "[2/4] Terhubung ke '{$dbname}'.\n";
 } catch (PDOException $e) {
-    die("❌ Gagal terhubung ke database '{$dbname}': " . $e->getMessage() . "\n");
+    fail("Gagal terhubung ke database '{$dbname}': " . $e->getMessage());
 }
 
-// 3. Eksekusi Schema
+// Pengaman: jangan menghapus data tanpa persetujuan eksplisit
+if ($db->query("SELECT to_regclass('public.users') IS NOT NULL")->fetchColumn()) {
+    $existing = (int)$db->query('SELECT COUNT(*) FROM users')->fetchColumn();
+    if ($existing > 0 && !$force) {
+        fail("Database '{$dbname}' sudah berisi {$existing} user. Setup ini akan MENGHAPUS SEMUA DATA.\n"
+           . "Backup dulu (pg_dump), lalu jalankan ulang dengan --force jika memang yakin.");
+    }
+}
+
+// 3. Schema
 $schemaFile = __DIR__ . '/prevo_schema.sql';
-if (!file_exists($schemaFile)) {
-    die("❌ File skema tidak ditemukan di: {$schemaFile}\n");
+if (!is_file($schemaFile)) {
+    fail("File skema tidak ditemukan: {$schemaFile}");
 }
-
-echo "      Mengimpor skema tabel, stored procedures, triggers, dan views...\n";
-$schemaSql = file_get_contents($schemaFile);
-
+echo "[3/4] Mengimpor schema (tabel, trigger, prosedur, view)...\n";
 try {
-    $db->exec($schemaSql);
-    echo "      ✓ Skema basis data berhasil diimpor.\n";
+    // exec() tanpa parameter memakai simple query: seluruh file satu transaksi implisit,
+    // jadi kalau ada yang gagal, tidak ada perubahan setengah jadi
+    $db->exec(file_get_contents($schemaFile));
+    echo "      ✓ Schema berhasil.\n";
 } catch (PDOException $e) {
-    die("❌ Gagal mengimpor skema: " . $e->getMessage() . "\n");
+    $hint = (stripos($e->getMessage(), 'pg_trgm') !== false || stripos($e->getMessage(), 'extension') !== false)
+        ? "\n   Petunjuk: ekstensi pg_trgm butuh hak khusus. Minta superuser menjalankan: CREATE EXTENSION pg_trgm;"
+        : '';
+    if (stripos($e->getMessage(), 'indonesian') !== false) {
+        $hint = "\n   Petunjuk: konfigurasi teks 'indonesian' tidak ada di PostgreSQL ini (cek: SELECT cfgname FROM pg_ts_config;).";
+    }
+    fail("Gagal mengimpor schema: " . $e->getMessage() . $hint);
 }
 
-// 4. Eksekusi Seed Data
-$seedFile = __DIR__ . '/prevo_seed_data.sql';
-if (!file_exists($seedFile)) {
-    die("❌ File seed tidak ditemukan di: {$seedFile}\n");
+// 4. Seed
+if ($noSeed) {
+    echo "[4/4] Seed dilewati (--no-seed).\n";
+} else {
+    $seedFile = __DIR__ . '/prevo_seed_data.sql';
+    if (!is_file($seedFile)) {
+        fail("File seed tidak ditemukan: {$seedFile}");
+    }
+    echo "[4/4] Mengimpor data awal (seed)...\n";
+    try {
+        $db->exec(file_get_contents($seedFile));
+        echo "      ✓ Seed berhasil.\n";
+    } catch (PDOException $e) {
+        fail("Gagal mengimpor seed: " . $e->getMessage());
+    }
 }
 
-echo "[3/3] Mengimpor data awal (seed data)...\n";
-$seedSql = file_get_contents($seedFile);
-
-try {
-    $db->exec($seedSql);
-    echo "      ✓ Data awal berhasil diimpor.\n";
-} catch (PDOException $e) {
-    die("❌ Gagal mengimpor data awal: " . $e->getMessage() . "\n");
-}
-
-// 5. Verifikasi Data Hasil Impor
+// Ringkasan
 echo "\n====================================================\n";
-echo "            RINGKASAN DATA TERIMPOR                 \n";
+echo "            RINGKASAN DATA                          \n";
 echo "====================================================\n";
-
-$tables = ['users', 'categories', 'cod_locations', 'items', 'transactions', 'reviews', 'reports', 'favorites'];
+$tables = ['users', 'categories', 'cod_locations', 'items', 'item_images', 'favorites',
+           'transactions', 'transaction_photos', 'reviews', 'reports', 'notifications'];
 foreach ($tables as $t) {
     try {
-        $cnt = $db->query("SELECT COUNT(*) FROM {$t}")->fetchColumn();
-        echo sprintf(" - Tabel %-15s : %d baris data\n", $t, $cnt);
-    } catch (Exception $e) {
-        echo sprintf(" - Tabel %-15s : Gagal query\n", $t);
+        printf(" - %-19s : %d baris\n", $t, (int)$db->query("SELECT COUNT(*) FROM {$t}")->fetchColumn());
+    } catch (Throwable $e) {
+        printf(" - %-19s : GAGAL query\n", $t);
     }
 }
 
-echo "\nAkun Demo yang Siap Digunakan:\n";
-echo " 1. Admin      : admin@prevo.polinema.ac.id     | Sandi: Test@12345\n";
-echo " 2. Mahasiswa  : fauzi@student.polinema.ac.id     | Sandi: Test@12345\n";
-echo " 3. Mahasiswa  : reyhandhika@student.polinema.ac.id| Sandi: Test@12345\n";
+if (!$noSeed) {
+    echo "\nAkun demo (sandi semua akun: Test@12345):\n";
+    echo " - Admin     : admin@prevo.polinema.ac.id\n";
+    echo " - Mahasiswa : fauzi@student.polinema.ac.id\n";
+    echo " - Mahasiswa : reyhandhika@student.polinema.ac.id\n";
+    echo "   (Jangan dipakai di server publik: sandinya diketahui semua orang.)\n";
+}
 echo "====================================================\n";
-echo "🎉 Setup Basis Data PREVO Berhasil 100%!\n";
+echo "✅ Setup selesai.\n";
