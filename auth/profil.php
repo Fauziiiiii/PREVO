@@ -4,12 +4,18 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/security.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../services/AuthService.php';
+require_once __DIR__ . '/../services/TransactionService.php';
 
-auth_guard();
+// auth_guard() mengembalikan data user sesi yang sudah disinkronkan role-nya dari DB
+$currentUser = auth_guard();
+$isAdmin = is_admin();
+$targetId = isset($_GET['id']) ? (int)$_GET['id'] : (int)$currentUser['id'];
+$isOwnProfile = ($targetId === (int)$currentUser['id']);
 
-$currentUser = current_user();
-$targetId = isset($_GET['id']) ? (int)$_GET['id'] : $currentUser['id'];
-$isOwnProfile = ($targetId === $currentUser['id']);
+// Pembedaan hak akses (Authorization) antara Admin dan User biasa
+$canEditProfile = $isOwnProfile;
+$canViewPrivateContact = ($isOwnProfile || $isAdmin);
+$canViewTransactionHistory = $isAdmin;
 
 $authService = new AuthService();
 $userProfile = $authService->getUserById($targetId);
@@ -22,8 +28,15 @@ if (!$userProfile) {
 $pageTitle = 'Profil · ' . $userProfile['name'];
 $errors = [];
 
+// Tolak tegas request POST jika bukan pemilik profil (termasuk admin yang melihat profil orang lain)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$canEditProfile) {
+    http_response_code(403);
+    set_flash('error', 'Akses ditolak: Anda tidak memiliki izin mengubah profil pengguna ini.');
+    redirect('/auth/profil.php?id=' . $targetId);
+}
+
 // Handle update profil jika profil sendiri
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isOwnProfile) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canEditProfile) {
     verify_csrf();
     $updateData = [
         'whatsapp'  => sanitize_input($_POST['whatsapp'] ?? ''),
@@ -45,12 +58,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isOwnProfile) {
     }
 }
 
-// Ambil listing barang aktif milik user ini
+// Ambil listing barang milik user ini (Admin melihat semua status, user biasa hanya aktif)
 $db = get_db();
+$itemStatusClause = $isAdmin ? '' : "AND i.status IN ('tersedia', 'booking')";
 $stmt = $db->prepare("SELECT i.*, c.name as category_name 
                       FROM items i 
                       JOIN categories c ON c.id = i.category_id 
-                      WHERE i.seller_id = :seller_id AND i.status IN ('tersedia', 'booking')
+                      WHERE i.seller_id = :seller_id {$itemStatusClause}
                       ORDER BY i.created_at DESC");
 $stmt->execute(['seller_id' => $targetId]);
 $userItems = $stmt->fetchAll();
@@ -64,6 +78,19 @@ $stmtReview = $db->prepare("SELECT r.*, u.name as reviewer_name, t.completed_at
                             ORDER BY r.created_at DESC LIMIT 5");
 $stmtReview->execute(['seller_id' => $targetId]);
 $userReviews = $stmtReview->fetchAll();
+
+// Ambil riwayat transaksi HANYA jika pengunjung memiliki otorisasi Admin
+$txTab = in_array($_GET['tx_tab'] ?? '', ['buying', 'selling'], true) ? $_GET['tx_tab'] : 'buying';
+$buyingTransactions = [];
+$sellingTransactions = [];
+if ($canViewTransactionHistory) {
+    $txService = new TransactionService();
+    $txData = $txService->getUserTransactionsAuthorized($targetId, $currentUser);
+    if ($txData['authorized']) {
+        $buyingTransactions = $txData['buying'];
+        $sellingTransactions = $txData['selling'];
+    }
+}
 
 require_once __DIR__ . '/../views/partials/header.php';
 ?>
@@ -116,21 +143,29 @@ require_once __DIR__ . '/../views/partials/header.php';
                     </div>
                 </div>
 
-                <!-- Kontak Pribadi (Hanya Tampil Jika Profil Sendiri) -->
-                <?php if ($isOwnProfile): ?>
+                <!-- Kontak Pribadi (Tampil Jika Profil Sendiri atau Mode Audit Admin) -->
+                <?php if ($canViewPrivateContact): ?>
                     <div class="mt-5 pt-4 border-t border-slate-100 text-left text-xs space-y-2 text-slate-600">
-                        <span class="text-slate-400 block text-[10px] uppercase font-bold">Kontak Transaksi (Privat)</span>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-400 block text-[10px] uppercase font-bold">Kontak Transaksi (Privat)</span>
+                            <?php if ($isAdmin && !$isOwnProfile): ?>
+                                <span class="px-1.5 py-0.5 rounded bg-blue-950 text-amber-300 text-[10px] font-bold">Akses Admin</span>
+                            <?php endif; ?>
+                        </div>
                         <div><strong>Email Kampus:</strong> <?= e($userProfile['email']) ?></div>
                         <div><strong>WhatsApp:</strong> +<?= e($userProfile['whatsapp']) ?></div>
                         <?php if (!empty($userProfile['instagram'])): ?>
                             <div><strong>Instagram:</strong> @<?= e($userProfile['instagram']) ?></div>
+                        <?php endif; ?>
+                        <?php if (!empty($userProfile['telegram'])): ?>
+                            <div><strong>Telegram:</strong> @<?= e($userProfile['telegram']) ?></div>
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
             </div>
 
             <!-- Form Edit Profil Sendiri -->
-            <?php if ($isOwnProfile): ?>
+            <?php if ($canEditProfile): ?>
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                     <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-1.5">
                         <span>⚙️</span> Perbarui Kontak & Profil
@@ -203,10 +238,19 @@ require_once __DIR__ . '/../views/partials/header.php';
             <!-- Daftar Barang Dijual -->
             <div>
                 <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-base font-bold text-slate-900">
-                        Barang Dijual Oleh <?= e(explode(' ', $userProfile['name'])[0]) ?>
-                        <span class="text-xs font-normal text-slate-500">(<?= count($userItems) ?> aktif)</span>
-                    </h2>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-base font-bold text-slate-900">
+                            Barang Dijual Oleh <?= e(explode(' ', $userProfile['name'])[0]) ?>
+                            <span class="text-xs font-normal text-slate-500">
+                                (<?= count($userItems) ?> <?= $isAdmin ? 'total' : 'aktif' ?>)
+                            </span>
+                        </h2>
+                        <?php if ($isAdmin): ?>
+                            <span class="px-2 py-0.5 rounded-full bg-blue-950 text-amber-300 text-[10px] font-bold">
+                                Mode Tabel Admin
+                            </span>
+                        <?php endif; ?>
+                    </div>
                     <?php if ($isOwnProfile): ?>
                         <a href="<?= BASE_URL ?>/barang/kelola.php" class="text-xs font-semibold text-emerald-700 hover:underline">
                             Kelola Semua Barang →
@@ -216,9 +260,76 @@ require_once __DIR__ . '/../views/partials/header.php';
 
                 <?php if (empty($userItems)): ?>
                     <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
-                        Belum ada barang aktif yang dijual saat ini.
+                        <?= $isAdmin ? 'Pengguna ini belum pernah mengunggah barang.' : 'Belum ada barang aktif yang dijual saat ini.' ?>
+                    </div>
+                <?php elseif ($isAdmin): ?>
+                    <!-- Tampilan Tabel Khusus Admin -->
+                    <?php
+                        $itemStatusBadges = [
+                            'tersedia'             => ['Tersedia', 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+                            'booking'              => ['Booking', 'bg-amber-50 text-amber-700 border-amber-200'],
+                            'terjual'              => ['Terjual', 'bg-blue-50 text-blue-700 border-blue-200'],
+                            'menunggu_persetujuan' => ['Menunggu Moderasi', 'bg-slate-100 text-slate-700 border-slate-200'],
+                            'ditolak'              => ['Ditolak', 'bg-rose-50 text-rose-700 border-rose-200'],
+                            'dihapus'              => ['Dihapus', 'bg-slate-100 text-slate-400 border-slate-200'],
+                        ];
+                    ?>
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Barang</th>
+                                        <th class="px-4 py-3">Harga</th>
+                                        <th class="px-4 py-3">Status</th>
+                                        <th class="px-4 py-3">Tanggal</th>
+                                        <th class="px-4 py-3 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-slate-700">
+                                    <?php foreach ($userItems as $item): ?>
+                                        <?php [$statusLabel, $statusClass] = $itemStatusBadges[$item['status']] ?? [ucfirst($item['status']), 'bg-slate-100 text-slate-600 border-slate-200']; ?>
+                                        <tr class="hover:bg-slate-50/80 transition-colors">
+                                            <td class="px-4 py-3">
+                                                <div class="flex items-center gap-3">
+                                                    <img src="<?= item_image_url($item['image_url']) ?>"
+                                                         alt="<?= e($item['title']) ?>"
+                                                         class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100">
+                                                    <div class="min-w-0">
+                                                        <div class="font-bold text-slate-900 truncate max-w-[200px]">
+                                                            <?= e($item['title']) ?>
+                                                        </div>
+                                                        <div class="text-[11px] text-slate-400">
+                                                            <?= e($item['category_name']) ?>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">
+                                                <?= format_rupiah($item['price']) ?>
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap">
+                                                <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border <?= $statusClass ?>">
+                                                    <?= e($statusLabel) ?>
+                                                </span>
+                                            </td>
+                                            <td class="px-4 py-3 text-[11px] text-slate-500 whitespace-nowrap">
+                                                <?= format_tanggal($item['created_at']) ?>
+                                            </td>
+                                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                                <a href="<?= BASE_URL ?>/barang/detail.php?id=<?= (int)$item['id'] ?>"
+                                                   class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold transition-colors">
+                                                    Detail
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 <?php else: ?>
+                    <!-- Tampilan Kartu untuk Mahasiswa / User Biasa -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <?php foreach ($userItems as $item): 
                             $item['seller_name'] = $userProfile['name'];
@@ -254,6 +365,168 @@ require_once __DIR__ . '/../views/partials/header.php';
                     </div>
                 <?php endif; ?>
             </div>
+
+            <!-- Riwayat Transaksi COD (Khusus Otorisasi Admin - Read-Only Audit) -->
+            <?php if ($canViewTransactionHistory): ?>
+                <?php $activeTxList = ($txTab === 'selling') ? $sellingTransactions : $buyingTransactions; ?>
+                <div id="riwayat-transaksi">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base font-bold text-slate-900">Riwayat Transaksi COD</h2>
+                            <span class="px-2 py-0.5 rounded-full bg-blue-950 text-amber-300 text-[10px] font-bold">
+                                🛡️ Khusus Admin
+                            </span>
+                        </div>
+                        <span class="text-xs text-slate-500">
+                            Total: <?= count($buyingTransactions) + count($sellingTransactions) ?> transaksi
+                        </span>
+                    </div>
+
+                    <!-- Tab Pembelian & Penjualan -->
+                    <div class="flex border-b border-slate-200 mb-4 text-xs">
+                        <a href="<?= BASE_URL ?>/auth/profil.php?id=<?= $targetId ?>&tx_tab=buying#riwayat-transaksi"
+                           class="py-2.5 px-4 font-semibold border-b-2 transition-colors flex items-center gap-1.5 <?= $txTab === 'buying' ? 'border-blue-950 text-blue-950' : 'border-transparent text-slate-500 hover:text-slate-700' ?>">
+                            <span>Sebagai Pembeli</span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] <?= $txTab === 'buying' ? 'bg-blue-100 text-blue-950' : 'bg-slate-100 text-slate-600' ?>">
+                                <?= count($buyingTransactions) ?>
+                            </span>
+                        </a>
+                        <a href="<?= BASE_URL ?>/auth/profil.php?id=<?= $targetId ?>&tx_tab=selling#riwayat-transaksi"
+                           class="py-2.5 px-4 font-semibold border-b-2 transition-colors flex items-center gap-1.5 <?= $txTab === 'selling' ? 'border-blue-950 text-blue-950' : 'border-transparent text-slate-500 hover:text-slate-700' ?>">
+                            <span>Sebagai Penjual</span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] <?= $txTab === 'selling' ? 'bg-blue-100 text-blue-950' : 'bg-slate-100 text-slate-600' ?>">
+                                <?= count($sellingTransactions) ?>
+                            </span>
+                        </a>
+                    </div>
+
+                    <?php if (empty($activeTxList)): ?>
+                        <div class="bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-500">
+                            Pengguna ini belum memiliki riwayat transaksi <?= $txTab === 'selling' ? 'penjualan' : 'pembelian' ?>.
+                        </div>
+                    <?php else: ?>
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
+                                        <tr>
+                                            <th class="px-4 py-3">Transaksi & Barang</th>
+                                            <th class="px-4 py-3"><?= $txTab === 'selling' ? 'Pembeli' : 'Penjual' ?></th>
+                                            <th class="px-4 py-3">Harga & COD</th>
+                                            <th class="px-4 py-3">Status</th>
+                                            <th class="px-4 py-3 text-right">Bukti Foto</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 text-slate-700">
+                                        <?php foreach ($activeTxList as $tx): ?>
+                                            <?php
+                                                $counterpartyId   = ($txTab === 'selling') ? (int)$tx['buyer_id'] : (int)$tx['seller_id'];
+                                                $counterpartyName = ($txTab === 'selling') ? $tx['buyer_name'] : $tx['seller_name'];
+                                                $counterpartyNim  = ($txTab === 'selling') ? $tx['buyer_nim'] : $tx['seller_nim'];
+                                                $finalPrice       = $tx['agreed_price'] ?? $tx['original_price'];
+                                                $hp               = (int)($tx['handover_photo_id'] ?? 0);
+                                                $rp               = (int)($tx['receipt_photo_id'] ?? 0);
+                                            ?>
+                                            <tr class="hover:bg-slate-50/80 transition-colors">
+                                                <!-- Transaksi & Barang -->
+                                                <td class="px-4 py-3">
+                                                    <div class="flex items-center gap-3">
+                                                        <img src="<?= item_image_url($tx['item_image']) ?>"
+                                                             alt="<?= e($tx['item_title']) ?>"
+                                                             class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100">
+                                                        <div class="min-w-0">
+                                                            <a href="<?= BASE_URL ?>/barang/detail.php?id=<?= (int)$tx['item_id'] ?>"
+                                                               class="font-bold text-slate-900 hover:text-emerald-700 block truncate max-w-[180px]">
+                                                                <?= e($tx['item_title']) ?>
+                                                            </a>
+                                                            <div class="text-[11px] text-slate-400">
+                                                                #TX-<?= (int)$tx['id'] ?> &bull; <?= format_tanggal($tx['created_at']) ?>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                <!-- Lawan Transaksi -->
+                                                <td class="px-4 py-3 whitespace-nowrap">
+                                                    <a href="<?= BASE_URL ?>/auth/profil.php?id=<?= $counterpartyId ?>"
+                                                       class="font-semibold text-blue-900 hover:underline block">
+                                                        <?= e($counterpartyName) ?>
+                                                    </a>
+                                                    <span class="text-[11px] text-slate-400 font-mono"><?= e($counterpartyNim) ?></span>
+                                                </td>
+
+                                                <!-- Harga & Info COD -->
+                                                <td class="px-4 py-3">
+                                                    <div class="font-bold text-slate-900 whitespace-nowrap">
+                                                        <?= format_rupiah($finalPrice) ?>
+                                                    </div>
+                                                    <?php if (!empty($tx['meetup_location'])): ?>
+                                                        <div class="text-[11px] text-slate-500 truncate max-w-[170px]" title="<?= e($tx['meetup_location']) ?>">
+                                                            📍 <?= e($tx['meetup_location']) ?>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                    <?php if (!empty($tx['meetup_time'])): ?>
+                                                        <div class="text-[10px] text-slate-400">
+                                                            <?= format_tanggal($tx['meetup_time'], true) ?>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                </td>
+
+                                                <!-- Status -->
+                                                <td class="px-4 py-3 whitespace-nowrap">
+                                                    <?php if ($tx['status'] === 'pending'): ?>
+                                                        <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                                            COD Pending
+                                                        </span>
+                                                    <?php elseif ($tx['status'] === 'selesai'): ?>
+                                                        <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                            COD Selesai
+                                                        </span>
+                                                    <?php else: ?>
+                                                        <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                                            Dibatalkan
+                                                        </span>
+                                                    <?php endif; ?>
+                                                </td>
+
+                                                <!-- Bukti Foto (diizinkan untuk Admin di transaksi/foto.php) -->
+                                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                                    <?php if ($hp || $rp): ?>
+                                                        <div class="inline-flex flex-wrap justify-end gap-1.5">
+                                                            <?php if ($hp): ?>
+                                                                <a href="<?= BASE_URL ?>/transaksi/foto.php?id=<?= $hp ?>" target="_blank" rel="noopener"
+                                                                   class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                                                                    📷 Serah Terima
+                                                                </a>
+                                                            <?php endif; ?>
+                                                            <?php if ($rp): ?>
+                                                                <a href="<?= BASE_URL ?>/transaksi/foto.php?id=<?= $rp ?>" target="_blank" rel="noopener"
+                                                                   class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                                                                    📷 Penerimaan
+                                                                </a>
+                                                            <?php endif; ?>
+                                                        </div>
+                                                    <?php else: ?>
+                                                        <span class="text-[11px] text-slate-400">-</span>
+                                                    <?php endif; ?>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php elseif ($isOwnProfile && !$isAdmin): ?>
+                <!-- Shortcut untuk mahasiswa agar tetap mengakses riwayat transaksinya di halaman khusus -->
+                <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 flex items-center justify-between gap-3 text-xs">
+                    <span class="text-slate-600">Ingin memantau status booking atau riwayat transaksi COD Anda?</span>
+                    <a href="<?= BASE_URL ?>/transaksi/riwayat.php" class="font-bold text-emerald-700 hover:underline shrink-0">
+                        Buka Riwayat Transaksi →
+                    </a>
+                </div>
+            <?php endif; ?>
 
         </div>
 
