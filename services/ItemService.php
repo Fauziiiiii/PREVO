@@ -38,8 +38,25 @@ class ItemService
         // Filter Pencarian Teks (FTS)
         if (!empty($filters['q'])) {
             $term = trim($filters['q']);
-            $where .= " AND i.search_vector @@ plainto_tsquery('indonesian', :query_fts)";
+            $where .= " AND (
+<<<<<<< Updated upstream
+                to_tsvector('simple', i.title || ' ' || i.description) @@ plainto_tsquery('simple', :query_fts)
+=======
+                i.search_vector @@ plainto_tsquery('indonesian', :query_fts)
+                OR word_similarity(:query_fuzzy, i.title) >= 0.55
+>>>>>>> Stashed changes
+                OR i.title ILIKE :query_like
+                OR c.name ILIKE :query_like
+                OR i.location_info ILIKE :query_like
+            )";
+<<<<<<< Updated upstream
             $params['query_fts'] = $term;
+            $params['query_like'] = '%' . $term . '%';
+=======
+            $params['query_fts']   = $term;
+            $params['query_fuzzy'] = $term;
+            $params['query_like']  = '%' . $term . '%';
+>>>>>>> Stashed changes
         }
 
         return ['where' => $where, 'params' => $params];
