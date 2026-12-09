@@ -1,11 +1,16 @@
 -- ============================================================
 --  PREVO - Data Uji (Dummy Data) untuk Testing
---  Target Engine: PostgreSQL 15+
---  Jalankan SETELAH prevo_schema.sql
+--  Target Engine: PostgreSQL 12+
+--  Jalankan SETELAH prevo_schema.sql (otomatis oleh: php db/migrate.php)
+--  PERINGATAN: file ini MENGOSONGKAN semua tabel. Hanya untuk dev/demo.
 -- ============================================================
 
 -- Bersihkan semua tabel dan reset ID sequence ke 1
 TRUNCATE TABLE 
+    notifications,
+    transaction_photos,
+    item_images,
+    password_resets,
     reports, 
     reviews, 
     transactions, 
@@ -19,7 +24,7 @@ RESTART IDENTITY CASCADE;
 -- ============================================================
 --  1. USERS
 --  Password untuk SEMUA akun di bawah ini: Test@12345
---  Hash valid bcrypt ($2b$12$):
+--  Hash bcrypt ($2y$10$, diverifikasi dengan password_verify PHP):
 --  $2y$10$eIIqt4blDWvW99kMUkGV5uCeHgZeAwqpoKlkjyJHV6jJEHfpyLuOq
 -- ============================================================
 
@@ -91,7 +96,7 @@ INSERT INTO cod_locations (name, is_active) VALUES
     ('Area Kampus Lainnya (Sebutkan di Catatan)', TRUE)
 ON CONFLICT (name) DO NOTHING;
 
---  3. ITEMS (ID: 1 - 12)
+--  3. ITEMS (ID: 1 - 14)
 --  Mencakup variasi status: tersedia, booking, terjual,
 --  menunggu_persetujuan (antrean admin), dan ditolak.
 -- ============================================================
@@ -157,7 +162,17 @@ INSERT INTO items (
      'Raket badminton minus grip agak terkelupas. Dijual murah apa adanya.',
      200000, 'bekas_baik', 'ditolak', 
      'Foto buram dan tidak memperlihatkan kondisi fisik frame raket dengan jelas. Mohon unggah ulang dengan pencahayaan yang cukup.',
-     1, NOW() - INTERVAL '1 day', 'Kos area Sigura-gura');
+     1, NOW() - INTERVAL '1 day', 'Kos area Sigura-gura'),
+
+    -- Data uji pencarian: "tabrak" harus menemukan kedua barang ini
+    -- (ID 13: judul "nabrak" -> lewat pencarian fuzzy; ID 14: deskripsi "ditabrak" -> lewat FTS/stemming)
+    (2, 7, 'Helm Bogo Retro bekas nabrak',
+     'Helm lecet di sisi kiri karena nabrak pagar, busa dalam masih bagus. Dijual murah apa adanya.',
+     60000, 'bekas_rusak', 'tersedia', NULL, 1, NOW() - INTERVAL '1 day', 'Kos area Veteran'),
+
+    (4, 1, 'Laptop Acer Aspire 3 layar retak',
+     'Laptop ditabrak motor saat di dalam tas, layar retak tetapi masih menyala. Cocok untuk diambil sparepart-nya.',
+     900000, 'bekas_rusak', 'tersedia', NULL, 1, NOW() - INTERVAL '1 day', 'Kampus Polinema Blimbing');
 
 -- ============================================================
 --  4. FAVORITES
@@ -229,6 +244,30 @@ VALUES (
 );
 
 -- ============================================================
+--  8. NOTIFICATIONS
+--  Trigger sudah membuat notifikasi otomatis saat seed dimasukkan, tapi isinya
+--  tidak sesuai alur (mis. "dibooking" untuk transaksi yang sudah selesai).
+--  Diganti dengan notifikasi contoh yang sesuai kondisi data.
+-- ============================================================
+
+TRUNCATE TABLE notifications RESTART IDENTITY;
+
+INSERT INTO notifications (user_id, type, title, body, link, is_read, created_at) VALUES
+    (1, 'moderasi_baru', 'Barang menunggu persetujuan',
+        '"Lampu Belajar LED Philips Fleksibel" perlu ditinjau.', '/admin/moderasi.php', FALSE, NOW() - INTERVAL '2 hours'),
+    (1, 'moderasi_baru', 'Barang menunggu persetujuan',
+        '"Sepatu Kets Ventela White Original Size 42" perlu ditinjau.', '/admin/moderasi.php', FALSE, NOW() - INTERVAL '1 hour'),
+    (2, 'booking_baru', 'Barangmu dibooking',
+        '"Kalkulator Scientific Casio FX-991EX" dibooking pembeli. Hubungi pembeli lewat WhatsApp dan atur titik temu COD.',
+        '/transaksi/riwayat.php?tab=selling', FALSE, NOW() - INTERVAL '30 minutes'),
+    (5, 'barang_ditolak', 'Barangmu ditolak admin',
+        '"Raket Badminton Yonex Nanoray 20" ditolak. Alasan: Foto buram dan tidak memperlihatkan kondisi fisik frame raket dengan jelas.',
+        '/barang/kelola.php', FALSE, NOW() - INTERVAL '1 day'),
+    (5, 'transaksi_selesai', 'Transaksi selesai',
+        'Pembeli sudah mengonfirmasi menerima "Rice Cooker Miyako 1.8L". Transaksi ditutup.',
+        '/transaksi/riwayat.php?tab=selling', TRUE, NOW() - INTERVAL '5 days');
+
+-- ============================================================
 --  VERIFIKASI DATA SEED
 -- ============================================================
 
@@ -246,4 +285,6 @@ SELECT 'Transactions', COUNT(*) FROM transactions
 UNION ALL
 SELECT 'Reviews',      COUNT(*) FROM reviews
 UNION ALL
-SELECT 'Reports',      COUNT(*) FROM reports;
+SELECT 'Reports',      COUNT(*) FROM reports
+UNION ALL
+SELECT 'Notifications', COUNT(*) FROM notifications;
