@@ -16,11 +16,8 @@ DROP TABLE IF EXISTS cod_locations CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 DROP TABLE IF EXISTS item_images CASCADE;
 DROP TABLE IF EXISTS password_resets CASCADE;
-<<<<<<< Updated upstream
-=======
 DROP TABLE IF EXISTS transaction_photos CASCADE;
 DROP TABLE IF EXISTS notifications CASCADE;
->>>>>>> Stashed changes
 DROP TYPE IF EXISTS user_role CASCADE;
 DROP TYPE IF EXISTS item_condition CASCADE;
 DROP TYPE IF EXISTS item_status CASCADE;
@@ -281,8 +278,6 @@ CREATE TABLE IF NOT EXISTS item_images (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-<<<<<<< Updated upstream
-=======
 -- ============================================
 -- TABEL 10: Transaction Photos
 -- Bukti serah terima COD: handover = diunggah penjual, receipt = di unggah pembeli
@@ -316,7 +311,6 @@ CREATE TABLE IF NOT EXISTS notifications (
     CONSTRAINT chk_notification_link CHECK (link IS NULL OR (link LIKE '/%' AND link NOT LIKE '//%'))
 );
 
->>>>>>> Stashed changes
 -- ============================================================
 --  INDEXES (untuk performa query umum)
 -- ============================================================
@@ -329,11 +323,6 @@ CREATE INDEX idx_items_condition    ON items(condition);
 CREATE INDEX idx_items_price        ON items(price);
 CREATE INDEX idx_items_created_at   ON items(created_at DESC);
 
-<<<<<<< Updated upstream
--- Full-text search untuk judul & deskripsi barang (menggunakan konfigurasi 'simple' agar portabel)
-CREATE INDEX idx_items_fts ON items
-    USING GIN (to_tsvector('simple', title || ' ' || description));
-=======
 -- Full-text search judul & deskripsi (config 'indonesian'); kolom dihitung otomatis oleh PostgreSQL
 ALTER TABLE items ADD COLUMN IF NOT EXISTS search_vector tsvector
 GENERATED ALWAYS AS (
@@ -345,7 +334,6 @@ CREATE INDEX idx_items_search_vector ON items USING GIN (search_vector);
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE INDEX idx_items_title_trgm ON items USING GIN (title gin_trgm_ops);
->>>>>>> Stashed changes
 
 -- Favorites
 CREATE INDEX idx_favorites_user_id  ON favorites(user_id);
@@ -433,8 +421,6 @@ COMMENT ON FUNCTION trigger_sync_item_status IS
     'Trigger: Otomatis sinkron status item (terjual/tersedia) saat status transaksi berubah (selesai/dibatalkan)';
 
 -- ============================================================
-<<<<<<< Updated upstream
-=======
 --  TRIGGERS: Notifikasi Otomatis
 -- ============================================================
 CREATE OR REPLACE FUNCTION notify_user(
@@ -544,7 +530,6 @@ CREATE TRIGGER notify_on_item_insert
     FOR EACH ROW EXECUTE FUNCTION trigger_notify_item_insert();
     
 -- ============================================================
->>>>>>> Stashed changes
 --  STORED PROCEDURES: Operasi Bisnis Transaksional
 -- ============================================================
 
