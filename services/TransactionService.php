@@ -250,4 +250,24 @@ class TransactionService {
         $res = $stmt->fetch();
         return $res ?: null;
     }
+
+    /**
+     * Mengambil riwayat transaksi user dengan validasi otorisasi viewer.
+     * Hanya admin atau pemilik akun sendiri yang diizinkan mengambil data ini.
+     */
+    public function getUserTransactionsAuthorized(int $targetUserId, array $viewer): array {
+        $isAdmin = (($viewer['role'] ?? '') === 'admin');
+        $isOwner = ((int)($viewer['id'] ?? 0) === $targetUserId);
+
+        if (!$isAdmin && !$isOwner) {
+            return ['authorized' => false, 'buying' => [], 'selling' => []];
+        }
+
+        $data = $this->getUserTransactions($targetUserId);
+        return [
+            'authorized' => true,
+            'buying'     => $data['buying'],
+            'selling'    => $data['selling'],
+        ];
+    }
 }

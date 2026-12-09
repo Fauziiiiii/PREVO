@@ -299,7 +299,7 @@ include __DIR__ . '/../views/partials/header.php';
                                     <div class="flex flex-wrap items-center justify-end gap-1.5">
                                         <a href="<?= BASE_URL ?>/auth/profil.php?id=<?= (int)$u['id'] ?>" target="_blank"
                                            class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold transition-colors">
-                                            Profil
+                                            Profil & Transaksi
                                         </a>
 
                                         <?php if ($needsManualActivation && !$isSuspended): ?>
