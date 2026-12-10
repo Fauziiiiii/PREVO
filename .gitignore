@@ -16,6 +16,8 @@ Thumbs.db
 AGENTS.md
 GEMINI.md
 
+db/backups/
+
 # Uploads (Keep folder and default placeholder)
 uploads/items/*
 !uploads/items/default.jpg
