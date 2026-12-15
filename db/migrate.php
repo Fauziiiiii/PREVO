@@ -3,9 +3,9 @@
 //  PREVO - Database Setup CLI (schema + seed)
 //
 //  Pemakaian:
-//    php db/migrate.php                 # database baru/kosong: schema + seed
-//    php db/migrate.php --force         # database berisi data: HAPUS SEMUA lalu buat ulang
+//    php db/migrate.php                 # jalankan schema + seed (langsung di lokal/dev)
 //    php db/migrate.php --no-seed       # schema saja (tanpa akun demo)
+//    php db/migrate.php --force         # wajib hanya bila APP_ENV=production & DB berisi data
 //
 //  PERINGATAN: schema ini MENGHAPUS semua tabel. Hanya untuk database baru/dev.
 //  Untuk database yang sudah berjalan, pakai file di db/migrations/.
@@ -81,11 +81,11 @@ try {
     fail("Gagal terhubung ke database '{$dbname}': " . $e->getMessage());
 }
 
-// Pengaman: jangan menghapus data tanpa persetujuan eksplisit
-if ($db->query("SELECT to_regclass('public.users') IS NOT NULL")->fetchColumn()) {
+// Pengaman khusus production: di lokal/dev boleh langsung migrate tanpa --force
+if ($isProd && $db->query("SELECT to_regclass('public.users') IS NOT NULL")->fetchColumn()) {
     $existing = (int)$db->query('SELECT COUNT(*) FROM users')->fetchColumn();
     if ($existing > 0 && !$force) {
-        fail("Database '{$dbname}' sudah berisi {$existing} user. Setup ini akan MENGHAPUS SEMUA DATA.\n"
+        fail("APP_ENV=production: Database '{$dbname}' sudah berisi {$existing} user. Setup ini akan MENGHAPUS SEMUA DATA.\n"
            . "Backup dulu (pg_dump), lalu jalankan ulang dengan --force jika memang yakin.");
     }
 }
