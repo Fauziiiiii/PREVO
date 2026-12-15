@@ -32,6 +32,33 @@ $title = isset($pageTitle) ? e($pageTitle) . ' · ' . APP_NAME : APP_NAME . ' ·
 
     <?php require_once __DIR__ . '/navbar.php'; ?>
 
+    <!-- Persistent Global Banner: Pengingat Verifikasi OTP WhatsApp -->
+    <?php
+    $currentScript = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    if (is_logged_in() && !is_admin() && !is_whatsapp_verified() && $currentScript !== 'verifikasi_wa.php'):
+        $pendingWaNumber = current_user()['whatsapp'] ?? '';
+    ?>
+    <div class="bg-amber-50 border-b border-amber-200 text-amber-950" role="status">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
+            <div class="flex items-start sm:items-center gap-2">
+                <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
+                <p class="leading-snug">
+                    Nomor WhatsApp Anda (<strong class="font-mono">+<?= e($pendingWaNumber) ?></strong>) belum terverifikasi. Selesaikan verifikasi OTP agar dapat menjual dan mem-booking barang.
+                </p>
+            </div>
+            <a href="<?= BASE_URL ?>/auth/verifikasi_wa.php"
+               class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0 transition-colors shadow-2xs">
+                <span>Verifikasi OTP Sekarang</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                </svg>
+            </a>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <!-- Flash Messages Container -->
     <?php
     $flashes = get_flashes();

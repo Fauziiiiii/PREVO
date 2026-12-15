@@ -283,10 +283,12 @@ class AuthService
         // Bersihkan username sosial media (buang karakter @ di depan jika ada)
         $cleanIg = ltrim(trim($instagram), '@');
         $cleanTg = ltrim(trim($telegram), '@');
+        $isStudent = (($currentUser['role'] ?? 'mahasiswa') === 'mahasiswa');
+        $needsWaVerification = ($waChanged && $isStudent);
 
         try {
-            if ($waChanged) {
-                // Buat 6-digit OTP baru dan reset tanggal verifikasi
+            if ($needsWaVerification) {
+                // Mahasiswa mengganti nomor WA: buat 6-digit OTP baru dan reset tanggal verifikasi
                 $newOtp = sprintf('%06d', mt_rand(100000, 999999));
 
                 $stmt = $this->db->prepare("UPDATE users 
@@ -314,10 +316,42 @@ class AuthService
                 }
 
                 return [
-                    'success'    => true,
-                    'wa_changed' => true,
-                    'new_wa'     => $cleanWa,
-                    'otp'        => $newOtp
+                    'success'               => true,
+                    'wa_changed'            => true,
+                    'needs_wa_verification' => true,
+                    'new_wa'                => $cleanWa,
+                    'otp'                   => $newOtp
+                ];
+            } elseif ($waChanged) {
+                // Akun Admin mengganti nomor WA: langsung diperbarui tanpa mengunci akses verifikasi mahasiswa
+                $stmt = $this->db->prepare("UPDATE users 
+                                            SET whatsapp = :wa, 
+                                                phone = :phone, 
+                                                whatsapp_verified_at = COALESCE(whatsapp_verified_at, NOW()),
+                                                instagram = :ig, 
+                                                telegram = :tg,
+                                                updated_at = NOW()
+                                            WHERE id = :id");
+                $stmt->execute([
+                    'wa'    => $cleanWa,
+                    'phone' => $cleanWa,
+                    'ig'    => $cleanIg ?: null,
+                    'tg'    => $cleanTg ?: null,
+                    'id'    => $userId
+                ]);
+
+                if (isset($_SESSION['user']) && $_SESSION['user']['id'] == $userId) {
+                    $_SESSION['user']['whatsapp'] = $cleanWa;
+                    if (empty($_SESSION['user']['whatsapp_verified_at'])) {
+                        $_SESSION['user']['whatsapp_verified_at'] = date('c');
+                    }
+                }
+
+                return [
+                    'success'               => true,
+                    'wa_changed'            => true,
+                    'needs_wa_verification' => false,
+                    'new_wa'                => $cleanWa
                 ];
             } else {
                 // Nomor WA tidak berubah: hanya perbarui sosmed
@@ -333,8 +367,9 @@ class AuthService
                 ]);
 
                 return [
-                    'success'    => true,
-                    'wa_changed' => false
+                    'success'               => true,
+                    'wa_changed'            => false,
+                    'needs_wa_verification' => false
                 ];
             }
         } catch (PDOException $e) {

@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canEditProfile) {
 
     $res = $authService->updateProfile($currentUser['id'], $updateData);
     if ($res['success']) {
-        if (!empty($res['wa_changed'])) {
+        if (!empty($res['needs_wa_verification'])) {
             set_flash('info', 'Nomor WhatsApp berhasil diperbarui. Demi keamanan, silakan masukkan kode OTP untuk memverifikasi nomor baru Anda.');
             redirect('/auth/verifikasi_wa.php?from=profile');
         } else {
@@ -117,7 +117,22 @@ require_once __DIR__ . '/../views/partials/header.php';
                     </span>
                     <?php if (!empty($userProfile['whatsapp_verified_at'])): ?>
                         <span class="inline-flex items-center gap-1 text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-0.5 rounded-full">
-                            <span>📱</span> WA Terverifikasi
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                            </svg>
+                            WA Terverifikasi
+                        </span>
+                    <?php elseif ($isOwnProfile && !$isAdmin): ?>
+                        <a href="<?= BASE_URL ?>/auth/verifikasi_wa.php?from=profile"
+                           class="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full transition-colors">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                            </svg>
+                            WA Belum Terverifikasi · Verifikasi
+                        </a>
+                    <?php else: ?>
+                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                            WA Belum Terverifikasi
                         </span>
                     <?php endif; ?>
                 </div>
@@ -215,6 +230,21 @@ require_once __DIR__ . '/../views/partials/header.php';
                             <input type="text" name="whatsapp" required value="<?= e($userProfile['whatsapp']) ?>" placeholder="08xxxxxxxxxx"
                                    class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-emerald-600 font-mono">
                             <p class="text-[10px] text-slate-400 mt-1">Mengganti nomor WhatsApp memerlukan verifikasi ulang kode OTP.</p>
+
+                            <?php if (!$isAdmin && empty($userProfile['whatsapp_verified_at'])): ?>
+                                <div class="mt-2.5 p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
+                                    <p class="text-[11px] text-amber-900 leading-relaxed">
+                                        Nomor <strong class="font-mono">+<?= e($userProfile['whatsapp']) ?></strong> belum terverifikasi. Lanjutkan input kode OTP agar fitur jual & booking aktif kembali.
+                                    </p>
+                                    <a href="<?= BASE_URL ?>/auth/verifikasi_wa.php?from=profile"
+                                       class="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition-colors shadow-2xs">
+                                        <span>Lanjutkan Verifikasi OTP</span>
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                                        </svg>
+                                    </a>
+                                </div>
+                            <?php endif; ?>
                         </div>
 
                         <div>

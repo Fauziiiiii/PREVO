@@ -65,8 +65,10 @@ require_once __DIR__ . '/../views/partials/header.php';
 <div class="max-w-md mx-auto px-4 py-12">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center">
         
-        <div class="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto text-2xl mb-4">
-            📱
+        <div class="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+            </svg>
         </div>
 
         <h1 class="text-xl font-bold text-slate-900 tracking-tight">Verifikasi Nomor WhatsApp</h1>
@@ -113,17 +115,20 @@ require_once __DIR__ . '/../views/partials/header.php';
             </button>
         </form>
 
-        <!-- Aksi Kirim Ulang OTP -->
-        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <!-- Aksi Kirim Ulang OTP & Ganti Nomor -->
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-500">
             <form action="<?= BASE_URL ?>/auth/verifikasi_wa.php<?= !empty($from) ? '?from=' . urlencode($from) : '' ?>" method="POST" class="inline">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="resend">
-                <button type="submit" class="text-xs text-emerald-700 hover:text-emerald-800 font-semibold hover:underline">
-                    🔄 Kirim Ulang OTP
+                <button type="submit" class="inline-flex items-center gap-1 text-xs text-emerald-700 hover:text-emerald-800 font-semibold hover:underline">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                    <span>Kirim Ulang OTP</span>
                 </button>
             </form>
             <a href="<?= BASE_URL ?>/auth/profil.php" class="text-slate-500 hover:text-slate-800 font-semibold hover:underline">
-                Ubah Nomor di Profil →
+                Salah nomor? Ganti di Profil &rarr;
             </a>
         </div>
 
