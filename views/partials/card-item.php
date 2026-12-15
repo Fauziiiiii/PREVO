@@ -30,7 +30,7 @@ $photoSrc = $hasPhoto ? BASE_URL . '/' . e($item['image_url']) : null;
     <!-- Top Image Container -->
     <a href="<?= BASE_URL ?>/barang/detail.php?id=<?= (int)$item['id'] ?>" class="block relative aspect-4/3 bg-slate-100 overflow-hidden">
         <?php if ($photoSrc): ?>
-            <img src="<?= $photoSrc ?>" alt="<?= e($item['title']) ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+            <img src="<?= $photoSrc ?>" alt="<?= e($item['title']) ?>" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
         <?php else: ?>
             <div class="w-full h-full flex flex-col items-center justify-center text-slate-400 p-4 text-center">
                 <svg class="w-10 h-10 mb-1 stroke-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -71,19 +71,19 @@ $photoSrc = $hasPhoto ? BASE_URL . '/' . e($item['image_url']) : null;
 
         <!-- Price & Seller Footer -->
         <div class="mt-3 pt-2.5 border-t border-slate-100">
-            <div class="text-base font-extrabold text-slate-900 tracking-tight">
+            <div class="text-base font-extrabold text-slate-900 tracking-tight tabular-nums">
                 <?= format_rupiah($item['price']) ?>
             </div>
 
-            <div class="flex items-center justify-between mt-1 text-[11px] text-slate-500">
+            <div class="flex items-center justify-between mt-1 text-[11px] text-slate-600">
                 <span class="truncate max-w-[120px]">Oleh <strong><?= e(explode(' ', $item['seller_name'] ?? 'Mahasiswa')[0]) ?></strong></span>
                 <?php if (!empty($item['avg_rating']) && (float)$item['avg_rating'] > 0): ?>
-                    <span class="font-bold text-amber-600 inline-flex items-center gap-0.5">
+                    <span class="font-bold text-amber-600 inline-flex items-center gap-0.5 tabular-nums">
                         <?= render_ui_icon('star-solid', 'w-3.5 h-3.5 text-amber-500 shrink-0') ?>
                         <span><?= number_format((float)$item['avg_rating'], 1) ?></span>
                     </span>
                 <?php else: ?>
-                    <span class="text-slate-400">Baru</span>
+                    <span class="text-slate-500">Baru</span>
                 <?php endif; ?>
             </div>
         </div>

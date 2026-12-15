@@ -61,56 +61,52 @@ if ($pTotalPages <= 7) {
 ?>
 
 <div class="mt-8 pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-    <!-- Info Rentang Data -->
-    <p class="text-xs text-slate-500">
-        Menampilkan <strong class="text-slate-800"><?= number_format($pStart) ?>–<?= number_format($pEnd) ?></strong>
-        dari <strong class="text-slate-800"><?= number_format($pTotalItems) ?></strong> <?= e($pLabel) ?>
+    <p class="text-xs text-slate-600 tabular-nums">
+        Menampilkan <strong class="text-slate-900"><?= number_format($pStart) ?>–<?= number_format($pEnd) ?></strong>
+        dari <strong class="text-slate-900"><?= number_format($pTotalItems) ?></strong> <?= e($pLabel) ?>
         <?php if ($pTotalPages > 1): ?>
-            <span class="text-slate-400">· Halaman <?= $pCurrent ?> / <?= $pTotalPages ?></span>
+            <span class="text-slate-500">· Halaman <?= $pCurrent ?> / <?= $pTotalPages ?></span>
         <?php endif; ?>
     </p>
 
     <?php if ($pTotalPages > 1): ?>
         <nav class="inline-flex items-center gap-1" aria-label="Navigasi halaman">
-            <!-- Tombol Sebelumnya -->
             <?php if ($pCurrent > 1): ?>
                 <a href="<?= e($buildPageUrl($pCurrent - 1)) ?>"
-                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors">
+                   class="inline-flex items-center justify-center gap-1 min-h-10 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition-colors">
                     &larr; <span class="hidden sm:inline">Sebelumnya</span>
                 </a>
             <?php else: ?>
-                <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-100 bg-slate-50 text-xs font-semibold text-slate-300 cursor-not-allowed">
+                <span aria-disabled="true" class="inline-flex items-center justify-center gap-1 min-h-10 px-3 py-2 rounded-lg border border-slate-100 bg-slate-50 text-xs font-semibold text-slate-400 cursor-not-allowed">
                     &larr; <span class="hidden sm:inline">Sebelumnya</span>
                 </span>
             <?php endif; ?>
 
-            <!-- Nomor Halaman -->
             <div class="inline-flex items-center gap-1">
                 <?php foreach ($pageWindow as $entry): ?>
                     <?php if ($entry === '...'): ?>
-                        <span class="px-2 py-1.5 text-xs text-slate-400 select-none">&hellip;</span>
+                        <span class="px-2 py-2 text-xs text-slate-500 select-none">&hellip;</span>
                     <?php elseif ((int)$entry === $pCurrent): ?>
                         <span aria-current="page"
-                              class="min-w-8 text-center px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold shadow-xs">
+                              class="min-w-10 min-h-10 inline-flex items-center justify-center px-2.5 rounded-lg bg-slate-900 text-white text-xs font-bold tabular-nums shadow-xs">
                             <?= (int)$entry ?>
                         </span>
                     <?php else: ?>
                         <a href="<?= e($buildPageUrl((int)$entry)) ?>"
-                           class="min-w-8 text-center px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors">
+                           class="min-w-10 min-h-10 inline-flex items-center justify-center px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 tabular-nums transition-colors">
                             <?= (int)$entry ?>
                         </a>
                     <?php endif; ?>
                 <?php endforeach; ?>
             </div>
 
-            <!-- Tombol Berikutnya -->
             <?php if ($pCurrent < $pTotalPages): ?>
                 <a href="<?= e($buildPageUrl($pCurrent + 1)) ?>"
-                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors">
+                   class="inline-flex items-center justify-center gap-1 min-h-10 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition-colors">
                     <span class="hidden sm:inline">Berikutnya</span> &rarr;
                 </a>
             <?php else: ?>
-                <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-100 bg-slate-50 text-xs font-semibold text-slate-300 cursor-not-allowed">
+                <span aria-disabled="true" class="inline-flex items-center justify-center gap-1 min-h-10 px-3 py-2 rounded-lg border border-slate-100 bg-slate-50 text-xs font-semibold text-slate-400 cursor-not-allowed">
                     <span class="hidden sm:inline">Berikutnya</span> &rarr;
                 </span>
             <?php endif; ?>

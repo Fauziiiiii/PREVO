@@ -35,7 +35,7 @@
                     <?php endif; ?>
                 </div>
             </div>
-            <div class="mt-4 pt-4 border-t border-slate-100 text-center md:text-left text-[11px] text-slate-400">
+            <div class="mt-4 pt-4 border-t border-slate-100 text-center md:text-left text-[11px] text-slate-500">
                 &copy; <?= date('Y') ?> PREVO Team (Kelompok 3) · D-IV Teknik Informatika · Jurusan Teknologi Informasi · Politeknik Negeri Malang.
             </div>
         </div>

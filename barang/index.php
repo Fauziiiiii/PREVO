@@ -49,12 +49,11 @@ require_once __DIR__ . '/../views/partials/header.php';
 <!-- Category Quick Filter Subheader (Horizontal Scroll) -->
 <div class="bg-white border-b border-slate-200 shadow-2xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Kategori:</span>
+        <div class="flex items-center gap-2 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-0.5">
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider shrink-0 mr-1">Kategori:</span>
             
-            <!-- Tombol Semua Kategori -->
             <a href="<?= BASE_URL ?>/barang/index.php<?= !empty($searchQuery) ? '?q=' . urlencode($searchQuery) : '' ?>" 
-               class="px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all <?= empty($activeCategoryId) ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' ?>">
+               class="px-3.5 py-2 rounded-full text-xs font-semibold shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 <?= empty($activeCategoryId) ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' ?>">
                 Semua Barang
             </a>
 
@@ -64,11 +63,11 @@ require_once __DIR__ . '/../views/partials/header.php';
                 $catUrl = BASE_URL . '/barang/index.php?' . http_build_query($urlParams);
             ?>
                 <a href="<?= $catUrl ?>" 
-                   class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all <?= $isActive ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' ?>">
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 <?= $isActive ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' ?>">
                     <?= render_category_icon($cat['icon'] ?? 'box', 'w-3.5 h-3.5 shrink-0') ?>
                     <span><?= e($cat['name']) ?></span>
                     <?php if ((int)($cat['active_count'] ?? 0) > 0): ?>
-                        <span class="text-[10px] <?= $isActive ? 'text-emerald-300' : 'text-slate-400' ?>">(<?= (int)$cat['active_count'] ?>)</span>
+                        <span class="text-[11px] tabular-nums <?= $isActive ? 'text-emerald-300' : 'text-slate-500' ?>">(<?= (int)$cat['active_count'] ?>)</span>
                     <?php endif; ?>
                 </a>
             <?php endforeach; ?>
@@ -107,18 +106,16 @@ require_once __DIR__ . '/../views/partials/header.php';
                 <input type="hidden" name="q" value="<?= e($searchQuery) ?>">
             <?php endif; ?>
 
-            <!-- Filter Kondisi -->
-            <select name="kondisi" onchange="document.getElementById('filterForm').submit()" 
-                    class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-600">
+            <select name="kondisi" aria-label="Filter kondisi barang" onchange="document.getElementById('filterForm').submit()" 
+                    class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg px-3 py-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus:border-emerald-600">
                 <option value="">Semua Kondisi</option>
                 <option value="baru" <?= $activeCondition === 'baru' ? 'selected' : '' ?>>Baru</option>
                 <option value="bekas_baik" <?= $activeCondition === 'bekas_baik' ? 'selected' : '' ?>>Bekas Baik</option>
                 <option value="bekas_rusak" <?= $activeCondition === 'bekas_rusak' ? 'selected' : '' ?>>Bekas / Minus</option>
             </select>
 
-            <!-- Pengurutan -->
-            <select name="sort" onchange="document.getElementById('filterForm').submit()" 
-                    class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-600">
+            <select name="sort" aria-label="Urutkan barang" onchange="document.getElementById('filterForm').submit()" 
+                    class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg px-3 py-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus:border-emerald-600">
                 <option value="terbaru" <?= $activeSort === 'terbaru' ? 'selected' : '' ?>>Urutkan: Terbaru</option>
                 <option value="termurah" <?= $activeSort === 'termurah' ? 'selected' : '' ?>>Harga: Termurah</option>
                 <option value="termahal" <?= $activeSort === 'termahal' ? 'selected' : '' ?>>Harga: Tertinggi</option>

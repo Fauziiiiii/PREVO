@@ -32,6 +32,7 @@
             <form action="<?= BASE_URL ?>/barang/index.php" method="GET" class="hidden md:flex flex-1 max-w-lg mx-2">
                 <div class="relative w-full">
                     <input type="text" name="q" value="<?= e($searchQuery) ?>" 
+                           aria-label="Cari barang di PREVO"
                            placeholder="Cari meja kos, kipas, buku kuliah, kalkulator..." 
                            class="w-full bg-slate-800/90 text-sm text-white placeholder-slate-400 pl-9 pr-4 py-2 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all">
                     <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
@@ -70,10 +71,9 @@
                         </div>
                     <?php endif; ?>
 
-                    <!-- Lonceng Notifikasi -->
-                    <a href="<?= BASE_URL ?>/notifikasi/index.php" title="Notifikasi" class="relative p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 11-6 0"/></svg>
-                        <span id="notifBadge" class="<?= $unreadNotifications > 0 ? '' : 'hidden' ?> absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-4 text-center"><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span>
+                    <a href="<?= BASE_URL ?>/notifikasi/index.php" title="Notifikasi" aria-label="Notifikasi" class="relative min-w-10 min-h-10 inline-flex items-center justify-center rounded-md text-slate-300 hover:text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 11-6 0"/></svg>
+                        <span id="notifBadge" class="<?= $unreadNotifications > 0 ? '' : 'hidden' ?> absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-4 text-center tabular-nums"><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span>
                     </a>
                     
                     <!-- User Profile Icon / Name -->
@@ -104,9 +104,9 @@
                     </div>
                 <?php endif; ?>
 
-                <!-- Mobile Hamburger Button -->
-                <button type="button" onclick="toggleMobileNav()" 
-                        class="<?= (is_logged_in() && is_admin()) ? 'lg:hidden' : 'md:hidden' ?> p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" 
+                <button type="button" id="mobileNavToggleBtn" onclick="toggleMobileNav()" 
+                        aria-expanded="false" aria-controls="mobileNavMenu"
+                        class="<?= (is_logged_in() && is_admin()) ? 'lg:hidden' : 'md:hidden' ?> min-w-10 min-h-10 inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" 
                         aria-label="Toggle navigasi mobile">
                     <svg id="hamburgerIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -120,12 +120,12 @@
 
         </div>
 
-        <!-- Search Bar (Mobile Only) -->
         <div class="pb-3 md:hidden">
             <form action="<?= BASE_URL ?>/barang/index.php" method="GET">
                 <input type="text" name="q" value="<?= e($searchQuery) ?>" 
+                       aria-label="Cari barang di PREVO"
                        placeholder="Cari perlengkapan kos, buku..." 
-                       class="w-full bg-slate-800 text-sm text-white placeholder-slate-400 px-3.5 py-2 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500">
+                       class="w-full bg-slate-800 text-sm text-white placeholder-slate-400 px-3.5 py-2.5 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
             </form>
         </div>
 
@@ -198,18 +198,14 @@ function toggleMobileNav() {
     const menu = document.getElementById('mobileNavMenu');
     const burger = document.getElementById('hamburgerIcon');
     const close = document.getElementById('closeIcon');
+    const btn = document.getElementById('mobileNavToggleBtn');
     if (!menu) return;
 
-    const isHidden = menu.classList.contains('hidden');
-    if (isHidden) {
-        menu.classList.remove('hidden');
-        if (burger) burger.classList.add('hidden');
-        if (close) close.classList.remove('hidden');
-    } else {
-        menu.classList.add('hidden');
-        if (burger) burger.classList.remove('hidden');
-        if (close) close.classList.add('hidden');
-    }
+    const willOpen = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !willOpen);
+    if (burger) burger.classList.toggle('hidden', willOpen);
+    if (close) close.classList.toggle('hidden', !willOpen);
+    if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
 }
 </script>
 <?php if (is_logged_in()): ?>
