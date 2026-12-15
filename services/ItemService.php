@@ -41,7 +41,9 @@ class ItemService
             $where .= " AND (
                 i.search_vector @@ plainto_tsquery('indonesian', :query_fts)
                 OR word_similarity(:query_fuzzy, i.title) >= 0.55
+                OR word_similarity(:query_fuzzy, i.description) >= 0.55
                 OR i.title ILIKE :query_like
+                OR i.description ILIKE :query_like
                 OR c.name ILIKE :query_like
                 OR i.location_info ILIKE :query_like
             )";
