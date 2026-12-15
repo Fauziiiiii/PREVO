@@ -5,16 +5,18 @@ require_once __DIR__ . '/../includes/security.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../services/AuthService.php';
 
-auth_guard('mahasiswa');
+auth_guard();
 
 $user = current_user();
+$isAdmin = is_admin();
+$defaultDashboard = $isAdmin ? '/admin/dashboard.php' : '/barang/index.php';
 $from = sanitize_input($_GET['from'] ?? '');
 $pageTitle = 'Verifikasi Nomor WhatsApp';
 $authService = new AuthService();
 $otpState = $authService->getWhatsAppOtpState((int)$user['id']);
 
 if (!$otpState || !$otpState['needs_verification']) {
-    redirect('/barang/index.php');
+    redirect($defaultDashboard);
 }
 
 // Generate OTP awal secara otomatis HANYA jika OTP belum pernah ada, tidak sedang lockout, & tidak dalam cooldown
@@ -57,8 +59,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_flash('success', 'Nomor WhatsApp baru (+' . ($res['whatsapp'] ?? '') . ') berhasil diverifikasi dan kini aktif!');
                 redirect('/auth/profil.php');
             } else {
-                set_flash('success', 'Nomor WhatsApp Anda berhasil diverifikasi! Sekarang Anda dapat menjual dan mem-booking barang.');
-                redirect('/barang/index.php');
+                $okMsg = $isAdmin
+                    ? 'Nomor WhatsApp akun Administrator berhasil diverifikasi!'
+                    : 'Nomor WhatsApp Anda berhasil diverifikasi! Sekarang Anda dapat menjual dan mem-booking barang.';
+                set_flash('success', $okMsg);
+                redirect($defaultDashboard);
             }
         } elseif (!empty($res['rolled_back'])) {
             set_flash('error', $res['error']);
@@ -104,7 +109,11 @@ require_once __DIR__ . '/../views/partials/header.php';
             </p>
         <?php else: ?>
             <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-                Nomor WhatsApp Anda (<strong class="text-slate-900 font-mono">+<?= e($targetWa) ?></strong>) digunakan untuk menghubungkan penjual dan pembeli saat COD kampus. Silakan masukkan kode OTP untuk mengaktifkan fitur transaksi.
+                <?php if ($isAdmin): ?>
+                    Nomor WhatsApp Anda (<strong class="text-slate-900 font-mono">+<?= e($targetWa) ?></strong>) digunakan sebagai kontak resmi pengelola platform PREVO. Masukkan kode OTP untuk menyelesaikan verifikasi.
+                <?php else: ?>
+                    Nomor WhatsApp Anda (<strong class="text-slate-900 font-mono">+<?= e($targetWa) ?></strong>) digunakan untuk menghubungkan penjual dan pembeli saat COD kampus. Silakan masukkan kode OTP untuk mengaktifkan fitur transaksi.
+                <?php endif; ?>
             </p>
         <?php endif; ?>
 

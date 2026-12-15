@@ -317,7 +317,7 @@ class AuthService
                 'id'       => $userId
             ]);
             if ($checkDup->fetch()) {
-                return ['success' => false, 'error' => 'Nomor WhatsApp baru ini sudah digunakan oleh akun mahasiswa lain.'];
+                return ['success' => false, 'error' => 'Nomor WhatsApp baru ini sudah digunakan oleh akun lain.'];
             }
 
             $update = $this->db->prepare("UPDATE users
@@ -469,8 +469,7 @@ class AuthService
         }
 
         $otpState = $this->getWhatsAppOtpState($userId);
-        $isStudent = (($currentUser['role'] ?? 'mahasiswa') === 'mahasiswa');
-        $isWaLocked = $isStudent && ($otpState['needs_verification'] || $otpState['is_locked']);
+        $isWaLocked = ($otpState['needs_verification'] || $otpState['is_locked']);
 
         $whatsappRaw = trim($data['whatsapp'] ?? '');
         $instagram = trim($data['instagram'] ?? '');
@@ -478,7 +477,7 @@ class AuthService
         $cleanIg = ltrim($instagram, '@');
         $cleanTg = ltrim($telegram, '@');
 
-        // Jika input WA dikunci pada sisi mahasiswa (belum terverifikasi / sedang pending / sedang lockout)
+        // Jika input WA dikunci (belum terverifikasi / sedang pending / sedang lockout)
         if ($isWaLocked) {
             // Jika user memaksa mengirim nomor berbeda (bypass disabled di browser), tolak tegas!
             if ($whatsappRaw !== '') {
@@ -560,15 +559,15 @@ class AuthService
                 'id'       => $userId
             ]);
             if ($checkWa->fetch()) {
-                return ['success' => false, 'error' => 'Nomor WhatsApp sudah digunakan oleh akun mahasiswa lain.'];
+                return ['success' => false, 'error' => 'Nomor WhatsApp sudah digunakan oleh akun lain.'];
             }
         }
 
-        $needsWaVerification = ($waChanged && $isStudent);
+        $needsWaVerification = $waChanged;
 
         try {
             if ($needsWaVerification) {
-                // Mahasiswa mengganti nomor WA: simpan di pending_whatsapp (nomor lama tetap aktif & terverifikasi!)
+                // Ganti nomor WA (baik mahasiswa maupun admin): simpan di pending_whatsapp (nomor lama tetap aktif!)
                 $newOtp = sprintf('%06d', mt_rand(100000, 999999));
 
                 $stmt = $this->db->prepare("UPDATE users 
@@ -600,37 +599,6 @@ class AuthService
                     'needs_wa_verification' => true,
                     'new_wa'                => $cleanWa,
                     'otp'                   => $newOtp
-                ];
-            } elseif ($waChanged) {
-                // Akun Admin mengganti nomor WA: langsung diperbarui tanpa mengunci akses verifikasi mahasiswa
-                $stmt = $this->db->prepare("UPDATE users 
-                                            SET whatsapp = :wa, 
-                                                phone = :phone, 
-                                                whatsapp_verified_at = COALESCE(whatsapp_verified_at, NOW()),
-                                                instagram = :ig, 
-                                                telegram = :tg,
-                                                updated_at = NOW()
-                                            WHERE id = :id");
-                $stmt->execute([
-                    'wa'    => $cleanWa,
-                    'phone' => $cleanWa,
-                    'ig'    => $cleanIg ?: null,
-                    'tg'    => $cleanTg ?: null,
-                    'id'    => $userId
-                ]);
-
-                if (isset($_SESSION['user']) && $_SESSION['user']['id'] == $userId) {
-                    $_SESSION['user']['whatsapp'] = $cleanWa;
-                    if (empty($_SESSION['user']['whatsapp_verified_at'])) {
-                        $_SESSION['user']['whatsapp_verified_at'] = date('c');
-                    }
-                }
-
-                return [
-                    'success'               => true,
-                    'wa_changed'            => true,
-                    'needs_wa_verification' => false,
-                    'new_wa'                => $cleanWa
                 ];
             } else {
                 // Nomor WA tidak berubah: hanya perbarui sosmed
