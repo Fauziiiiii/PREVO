@@ -697,8 +697,13 @@ class AdminService {
                                        SET is_active = TRUE,
                                            email_verified_at = COALESCE(email_verified_at, NOW()),
                                            whatsapp_verified_at = COALESCE(whatsapp_verified_at, NOW()),
+                                           pending_whatsapp = NULL,
                                            verification_token = NULL,
                                            whatsapp_otp = NULL,
+                                           whatsapp_otp_sent_at = NULL,
+                                           whatsapp_otp_expires_at = NULL,
+                                           whatsapp_otp_attempts = 0,
+                                           whatsapp_otp_locked_until = NULL,
                                            updated_at = NOW()
                                        WHERE id = :id");
             $upd->execute(['id' => $targetUserId]);

@@ -35,9 +35,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$canEditProfile) {
     redirect('/auth/profil.php?id=' . $targetId);
 }
 
-// Handle update profil jika profil sendiri
+// Handle update profil / pembatalan ganti nomor WA jika profil sendiri
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canEditProfile) {
     verify_csrf();
+    $postAction = $_POST['action'] ?? 'update_profile';
+
+    if ($postAction === 'cancel_wa_change') {
+        $cancelRes = $authService->cancelPendingWhatsAppChange((int)$currentUser['id']);
+        if ($cancelRes['success']) {
+            set_flash('info', 'Permintaan perubahan nomor WhatsApp dibatalkan. Nomor lama (+' . $cancelRes['whatsapp'] . ') tetap aktif.');
+        } else {
+            set_flash('error', $cancelRes['error'] ?? 'Gagal membatalkan perubahan nomor WhatsApp.');
+        }
+        redirect('/auth/profil.php');
+    }
+
     $updateData = [
         'whatsapp'  => sanitize_input($_POST['whatsapp'] ?? ''),
         'instagram' => sanitize_input($_POST['instagram'] ?? ''),
@@ -47,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canEditProfile) {
     $res = $authService->updateProfile($currentUser['id'], $updateData);
     if ($res['success']) {
         if (!empty($res['needs_wa_verification'])) {
-            set_flash('info', 'Nomor WhatsApp berhasil diperbarui. Demi keamanan, silakan masukkan kode OTP untuk memverifikasi nomor baru Anda.');
+            set_flash('info', 'Kode OTP telah dikirim ke nomor baru (+' . $res['new_wa'] . '). Masukkan OTP dalam 3 menit untuk menyelesaikan pergantian nomor.');
             redirect('/auth/verifikasi_wa.php?from=profile');
         } else {
             set_flash('success', 'Profil dan informasi kontak berhasil diperbarui!');
@@ -57,6 +69,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canEditProfile) {
         $errors[] = $res['error'];
     }
 }
+
+$otpState = ($canEditProfile && !$isAdmin) ? $authService->getWhatsAppOtpState((int)$currentUser['id']) : null;
+$isWaLocked = !empty($otpState) && ($otpState['needs_verification'] || $otpState['is_locked']);
 
 // Ambil listing barang milik user ini (Admin melihat semua status, user biasa hanya aktif)
 $db = get_db();
@@ -122,6 +137,12 @@ require_once __DIR__ . '/../views/partials/header.php';
                             </svg>
                             WA Terverifikasi
                         </span>
+                        <?php if ($isOwnProfile && !$isAdmin && !empty($otpState['is_pending_change'])): ?>
+                            <a href="<?= BASE_URL ?>/auth/verifikasi_wa.php?from=profile"
+                               class="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full transition-colors">
+                                Ganti WA Menunggu OTP · Verifikasi
+                            </a>
+                        <?php endif; ?>
                     <?php elseif ($isOwnProfile && !$isAdmin): ?>
                         <a href="<?= BASE_URL ?>/auth/verifikasi_wa.php?from=profile"
                            class="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full transition-colors">
@@ -217,7 +238,11 @@ require_once __DIR__ . '/../views/partials/header.php';
                         <div>
                             <div class="flex items-center justify-between mb-1">
                                 <label class="block font-semibold text-slate-700">Nomor WhatsApp</label>
-                                <?php if (!empty($userProfile['whatsapp_verified_at'])): ?>
+                                <?php if (!empty($otpState['is_pending_change'])): ?>
+                                    <span class="text-[10px] text-amber-700 font-bold">Menunggu OTP Nomor Baru</span>
+                                <?php elseif (!empty($otpState['is_locked'])): ?>
+                                    <span class="text-[10px] text-rose-700 font-bold">Dikunci Sementara</span>
+                                <?php elseif (!empty($userProfile['whatsapp_verified_at'])): ?>
                                     <span class="text-[10px] text-emerald-700 font-bold flex items-center gap-0.5">
                                         <span>✓</span> Terverifikasi
                                     </span>
@@ -227,23 +252,54 @@ require_once __DIR__ . '/../views/partials/header.php';
                                     </span>
                                 <?php endif; ?>
                             </div>
-                            <input type="text" name="whatsapp" required value="<?= e($userProfile['whatsapp']) ?>" placeholder="08xxxxxxxxxx"
-                                   class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-emerald-600 font-mono">
-                            <p class="text-[10px] text-slate-400 mt-1">Mengganti nomor WhatsApp memerlukan verifikasi ulang kode OTP.</p>
 
-                            <?php if (!$isAdmin && empty($userProfile['whatsapp_verified_at'])): ?>
-                                <div class="mt-2.5 p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
-                                    <p class="text-[11px] text-amber-900 leading-relaxed">
-                                        Nomor <strong class="font-mono">+<?= e($userProfile['whatsapp']) ?></strong> belum terverifikasi. Lanjutkan input kode OTP agar fitur jual & booking aktif kembali.
-                                    </p>
-                                    <a href="<?= BASE_URL ?>/auth/verifikasi_wa.php?from=profile"
-                                       class="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition-colors shadow-2xs">
-                                        <span>Lanjutkan Verifikasi OTP</span>
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                                        </svg>
-                                    </a>
-                                </div>
+                            <?php if ($isWaLocked): ?>
+                                <input type="text" value="<?= e($userProfile['whatsapp']) ?>" disabled readonly
+                                       class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-100 text-slate-500 font-mono cursor-not-allowed select-none">
+                            <?php else: ?>
+                                <input type="text" name="whatsapp" required value="<?= e($userProfile['whatsapp']) ?>" placeholder="08xxxxxxxxxx"
+                                       class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-emerald-600 font-mono">
+                                <p class="text-[10px] text-slate-400 mt-1">Mengganti nomor WhatsApp memerlukan verifikasi OTP (batas 3x percobaan, berlaku 3 menit).</p>
+                            <?php endif; ?>
+
+                            <?php if (!$isAdmin && !empty($otpState)): ?>
+                                <?php if ($otpState['is_pending_change']): ?>
+                                    <div class="mt-2.5 p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
+                                        <p class="text-[11px] text-amber-900 leading-relaxed">
+                                            Perubahan ke <strong class="font-mono">+<?= e($otpState['pending_whatsapp']) ?></strong> menunggu verifikasi OTP. Nomor lama (<strong class="font-mono">+<?= e($userProfile['whatsapp']) ?></strong>) tetap aktif hingga selesai.
+                                        </p>
+                                        <div class="flex flex-col gap-1.5">
+                                            <a href="<?= BASE_URL ?>/auth/verifikasi_wa.php?from=profile"
+                                               class="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition-colors shadow-2xs">
+                                                <span>Lanjutkan Verifikasi OTP</span>
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                                                </svg>
+                                            </a>
+                                            <button type="button" onclick="if(confirm('Batalkan perubahan nomor WhatsApp ke +<?= e($otpState['pending_whatsapp']) ?> dan tetap gunakan nomor lama?')) document.getElementById('cancelWaChangeForm').submit();"
+                                                    class="w-full py-1.5 px-3 rounded-lg border border-amber-300 bg-white hover:bg-amber-100/60 text-amber-900 font-semibold text-[11px] transition-colors">
+                                                Batalkan Perubahan Nomor
+                                            </button>
+                                        </div>
+                                    </div>
+                                <?php elseif (!$otpState['is_verified']): ?>
+                                    <div class="mt-2.5 p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
+                                        <p class="text-[11px] text-amber-900 leading-relaxed">
+                                            Nomor <strong class="font-mono">+<?= e($userProfile['whatsapp']) ?></strong> belum terverifikasi dan tidak dapat diganti sebelum verifikasi OTP selesai.
+                                        </p>
+                                        <a href="<?= BASE_URL ?>/auth/verifikasi_wa.php?from=profile"
+                                           class="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition-colors shadow-2xs">
+                                            <span>Lanjutkan Verifikasi OTP</span>
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                                            </svg>
+                                        </a>
+                                    </div>
+                                <?php elseif ($otpState['is_locked']): ?>
+                                    <div class="mt-2.5 p-3 bg-rose-50 border border-rose-200 rounded-xl text-[11px] text-rose-900 leading-relaxed">
+                                        Pengubahan nomor WhatsApp dikunci sementara akibat gagal verifikasi OTP. Silakan coba lagi dalam <strong id="profileLockCountdown" class="font-mono"><?= (int)$otpState['locked_in'] ?></strong> detik.
+                                    </div>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </div>
 
@@ -261,6 +317,32 @@ require_once __DIR__ . '/../views/partials/header.php';
                             Simpan Perubahan
                         </button>
                     </form>
+
+                    <?php if (!$isAdmin && !empty($otpState['is_pending_change'])): ?>
+                        <form id="cancelWaChangeForm" action="<?= BASE_URL ?>/auth/profil.php" method="POST" class="hidden">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="cancel_wa_change">
+                        </form>
+                    <?php endif; ?>
+
+                    <?php if (!$isAdmin && !empty($otpState['is_locked'])): ?>
+                        <script>
+                        (function () {
+                            let left = <?= (int)$otpState['locked_in'] ?>;
+                            const el = document.getElementById('profileLockCountdown');
+                            if (!el || left <= 0) return;
+                            const timer = setInterval(() => {
+                                left--;
+                                if (left <= 0) {
+                                    clearInterval(timer);
+                                    window.location.reload();
+                                } else {
+                                    el.textContent = left;
+                                }
+                            }, 1000);
+                        })();
+                        </script>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
         </div>

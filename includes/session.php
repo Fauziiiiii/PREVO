@@ -37,6 +37,10 @@ function is_whatsapp_verified(): bool {
     return is_logged_in() && !empty($_SESSION['user']['whatsapp_verified_at']);
 }
 
+function has_pending_whatsapp_change(): bool {
+    return is_logged_in() && !empty($_SESSION['user']['pending_whatsapp']);
+}
+
 /**
  * Penjaga otorisasi halaman (Auth Guard)
  * Memvalidasi sesi login, role, verifikasi nomor WhatsApp, dan mengembalikan data user sesi
@@ -53,7 +57,7 @@ function auth_guard(?string $requiredRole = null, bool $requireVerifiedWa = fals
     require_once __DIR__ . '/../config/database.php';
     try {
         $db = get_db();
-        $stmtStatus = $db->prepare("SELECT is_active, role, whatsapp_verified_at, email_verified_at FROM users WHERE id = :id");
+        $stmtStatus = $db->prepare("SELECT is_active, role, whatsapp, pending_whatsapp, whatsapp_verified_at, email_verified_at FROM users WHERE id = :id");
         $stmtStatus->execute(['id' => (int)$_SESSION['user']['id']]);
         $liveUser = $stmtStatus->fetch();
 
@@ -64,8 +68,10 @@ function auth_guard(?string $requiredRole = null, bool $requireVerifiedWa = fals
             exit;
         }
 
-        // Sinkronisasi status verifikasi terbaru ke sesi
+        // Sinkronisasi status verifikasi & nomor WA terbaru ke sesi
         $_SESSION['user']['role'] = $liveUser['role'];
+        $_SESSION['user']['whatsapp'] = $liveUser['whatsapp'];
+        $_SESSION['user']['pending_whatsapp'] = $liveUser['pending_whatsapp'];
         $_SESSION['user']['whatsapp_verified_at'] = $liveUser['whatsapp_verified_at'];
         $_SESSION['user']['email_verified_at'] = $liveUser['email_verified_at'];
     } catch (Throwable $e) {

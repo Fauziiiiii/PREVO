@@ -76,6 +76,11 @@ CREATE TABLE users (
     verification_token   VARCHAR(64),
     whatsapp_verified_at TIMESTAMPTZ,
     whatsapp_otp         VARCHAR(6),
+    pending_whatsapp          VARCHAR(20),
+    whatsapp_otp_sent_at      TIMESTAMPTZ,
+    whatsapp_otp_expires_at   TIMESTAMPTZ,
+    whatsapp_otp_attempts     SMALLINT NOT NULL DEFAULT 0,
+    whatsapp_otp_locked_until TIMESTAMPTZ,
     avatar_url    VARCHAR(255),
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()

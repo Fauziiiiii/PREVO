@@ -35,8 +35,11 @@ $title = isset($pageTitle) ? e($pageTitle) . ' · ' . APP_NAME : APP_NAME . ' ·
     <!-- Persistent Global Banner: Pengingat Verifikasi OTP WhatsApp -->
     <?php
     $currentScript = basename($_SERVER['SCRIPT_NAME'] ?? '');
-    if (is_logged_in() && !is_admin() && !is_whatsapp_verified() && $currentScript !== 'verifikasi_wa.php'):
-        $pendingWaNumber = current_user()['whatsapp'] ?? '';
+    if (is_logged_in() && !is_admin() && (!is_whatsapp_verified() || has_pending_whatsapp_change()) && $currentScript !== 'verifikasi_wa.php'):
+        $isPendingWaChange = has_pending_whatsapp_change();
+        $bannerWaNumber = $isPendingWaChange
+            ? (current_user()['pending_whatsapp'] ?? '')
+            : (current_user()['whatsapp'] ?? '');
     ?>
     <div class="bg-amber-50 border-b border-amber-200 text-amber-950" role="status">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
@@ -45,10 +48,14 @@ $title = isset($pageTitle) ? e($pageTitle) . ' · ' . APP_NAME : APP_NAME . ' ·
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                 </svg>
                 <p class="leading-snug">
-                    Nomor WhatsApp Anda (<strong class="font-mono">+<?= e($pendingWaNumber) ?></strong>) belum terverifikasi. Selesaikan verifikasi OTP agar dapat menjual dan mem-booking barang.
+                    <?php if ($isPendingWaChange): ?>
+                        Perubahan nomor WhatsApp ke <strong class="font-mono">+<?= e($bannerWaNumber) ?></strong> sedang menunggu verifikasi OTP. Nomor lama Anda tetap aktif hingga verifikasi selesai.
+                    <?php else: ?>
+                        Nomor WhatsApp Anda (<strong class="font-mono">+<?= e($bannerWaNumber) ?></strong>) belum terverifikasi. Selesaikan verifikasi OTP agar dapat menjual dan mem-booking barang.
+                    <?php endif; ?>
                 </p>
             </div>
-            <a href="<?= BASE_URL ?>/auth/verifikasi_wa.php"
+            <a href="<?= BASE_URL ?>/auth/verifikasi_wa.php<?= $isPendingWaChange ? '?from=profile' : '' ?>"
                class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0 transition-colors shadow-2xs">
                 <span>Verifikasi OTP Sekarang</span>
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
