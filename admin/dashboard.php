@@ -52,101 +52,94 @@ include __DIR__ . '/../views/partials/header.php';
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
                 </svg>
             </div>
-            <div class="text-2xl font-black text-slate-900"><?= number_format($summary['total_students']) ?></div>
+            <div class="text-2xl font-black text-slate-900 tabular-nums"><?= number_format($summary['total_students']) ?></div>
             <div class="text-[11px] text-blue-700 font-medium mt-1">Kelola Pengguna →</div>
         </a>
 
-        <!-- Metric 2: Listing Aktif -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-            <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-xs font-semibold text-slate-500">Katalog Aktif</span>
-                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-semibold text-slate-600">Katalog Aktif</span>
+                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
                 </svg>
             </div>
-            <div class="text-2xl font-black text-slate-900"><?= number_format($summary['active_items']) ?></div>
-            <div class="text-[11px] text-emerald-600 font-medium mt-1">Tersedia Dijual</div>
+            <div class="text-2xl font-black text-slate-900 tabular-nums"><?= number_format($summary['active_items']) ?></div>
+            <div class="text-[11px] text-emerald-700 font-medium mt-1">Tersedia Dijual</div>
         </div>
 
-        <!-- Metric 3: Pending Moderasi -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs <?= $summary['pending_items'] > 0 ? 'bg-amber-50/50 border-amber-200' : '' ?>">
-            <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-xs font-semibold text-slate-500">Antrean Moderasi</span>
-                <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-semibold text-slate-600">Antrean Moderasi</span>
+                <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                 </svg>
             </div>
-            <div class="text-2xl font-black <?= $summary['pending_items'] > 0 ? 'text-amber-700' : 'text-slate-900' ?>">
+            <div class="text-2xl font-black tabular-nums <?= $summary['pending_items'] > 0 ? 'text-amber-700' : 'text-slate-900' ?>">
                 <?= number_format($summary['pending_items']) ?>
             </div>
-            <div class="text-[11px] <?= $summary['pending_items'] > 0 ? 'text-amber-600 font-semibold' : 'text-slate-400' ?> mt-1">
+            <div class="text-[11px] <?= $summary['pending_items'] > 0 ? 'text-amber-700 font-semibold' : 'text-slate-500' ?> mt-1">
                 <?= $summary['pending_items'] > 0 ? 'Butuh review segera' : 'Semua beres' ?>
             </div>
         </div>
 
-        <!-- Metric 4: Transaksi COD Sukses -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-            <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-xs font-semibold text-slate-500">COD Sukses</span>
-                <svg class="w-4 h-4 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-semibold text-slate-600">COD Sukses</span>
+                <svg class="w-4 h-4 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
             </div>
-            <div class="text-2xl font-black text-slate-900"><?= number_format($summary['completed_tx']) ?></div>
-            <div class="text-[11px] text-blue-600 font-medium mt-1">Transaksi Berhasil</div>
+            <div class="text-2xl font-black text-slate-900 tabular-nums"><?= number_format($summary['completed_tx']) ?></div>
+            <div class="text-[11px] text-blue-700 font-medium mt-1">Transaksi Berhasil</div>
         </div>
 
-        <!-- Metric 5: Total Volume Transaksi -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs col-span-2 sm:col-span-1 lg:col-span-1">
-            <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-xs font-semibold text-slate-500">Volume COD</span>
-                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-semibold text-slate-600">Volume COD</span>
+                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
             </div>
-            <div class="text-lg font-black text-emerald-700 truncate" title="<?= format_rupiah($summary['total_volume']) ?>">
+            <div class="text-lg font-black text-emerald-700 truncate tabular-nums" title="<?= format_rupiah($summary['total_volume']) ?>">
                 <?= format_rupiah($summary['total_volume']) ?>
             </div>
-            <div class="text-[11px] text-slate-400 mt-1">Nilai Sirkulasi</div>
+            <div class="text-[11px] text-slate-500 mt-1">Nilai Sirkulasi</div>
         </div>
 
-        <!-- Metric 6: Laporan Pelanggaran -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs <?= $summary['pending_reports'] > 0 ? 'bg-rose-50/50 border-rose-200' : '' ?>">
-            <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-xs font-semibold text-slate-500">Laporan</span>
-                <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-semibold text-slate-600">Laporan</span>
+                <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                 </svg>
             </div>
-            <div class="text-2xl font-black <?= $summary['pending_reports'] > 0 ? 'text-rose-700' : 'text-slate-900' ?>">
+            <div class="text-2xl font-black tabular-nums <?= $summary['pending_reports'] > 0 ? 'text-rose-700' : 'text-slate-900' ?>">
                 <?= number_format($summary['pending_reports']) ?>
             </div>
-            <div class="text-[11px] <?= $summary['pending_reports'] > 0 ? 'text-rose-600 font-semibold' : 'text-slate-400' ?> mt-1">
+            <div class="text-[11px] <?= $summary['pending_reports'] > 0 ? 'text-rose-700 font-semibold' : 'text-slate-500' ?> mt-1">
                 <?= $summary['pending_reports'] > 0 ? 'Perlu tindakan' : 'Aman kondusif' ?>
             </div>
         </div>
     </div>
 
-    <!-- Section: Laporan SIM 1 - Ringkasan Aktivitas Bulanan (View: monthly_summary) -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden mb-8">
         <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
                 <h2 class="text-base font-bold text-slate-900">Ringkasan Aktivitas Bulanan (SIM Aggregation)</h2>
-                <p class="text-xs text-slate-500">Agregasi SQL View <code>monthly_summary</code> untuk evaluasi pertumbuhan transaksi antar bulan.</p>
+                <p class="text-xs text-slate-600">Agregasi SQL View <code>monthly_summary</code> untuk evaluasi pertumbuhan transaksi antar bulan.</p>
             </div>
-            <span class="text-xs font-mono text-slate-400 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
-                <!-- PostgreSQL View: monthly_summary -->
+            <span class="text-xs font-mono text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
                 monthly_summary
             </span>
         </div>
 
         <?php if (empty($summary['monthly_summary'])): ?>
-            <div class="p-8 text-center text-sm text-slate-400">
+            <div class="p-8 text-center text-sm text-slate-500">
                 Belum ada data transaksi bulanan yang terekam.
             </div>
         <?php else: ?>
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table class="w-full text-left text-xs tabular-nums">
                     <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
                         <tr>
                             <th class="px-6 py-3">Periode Bulan</th>
@@ -214,8 +207,8 @@ include __DIR__ . '/../views/partials/header.php';
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
+                <table class="w-full text-left text-xs tabular-nums">
+                    <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider font-semibold border-b border-slate-200">
                         <tr>
                             <th class="px-5 py-3">Kategori</th>
                             <th class="px-5 py-3 text-center">Total Listing</th>
@@ -252,11 +245,11 @@ include __DIR__ . '/../views/partials/header.php';
                     <h2 class="text-base font-bold text-slate-900">Penjual Terpercaya (Rating Teratas)</h2>
                     <p class="text-xs text-slate-500">View <code>seller_ratings</code></p>
                 </div>
-                <span class="text-xs font-medium text-slate-400">Top 5 Mahasiswa</span>
+                <span class="text-xs font-medium text-slate-500">Top 5 Mahasiswa</span>
             </div>
 
             <?php if (empty($summary['top_sellers'])): ?>
-                <div class="p-8 text-center text-sm text-slate-400">
+                <div class="p-8 text-center text-sm text-slate-500">
                     Belum ada ulasan bintang untuk penjual.
                 </div>
             <?php else: ?>
@@ -268,17 +261,17 @@ include __DIR__ . '/../views/partials/header.php';
                                     <?= strtoupper(substr($seller['seller_name'], 0, 1)) ?>
                                 </div>
                                 <div>
-                                    <h4 class="font-bold text-slate-900 text-xs sm:text-sm"><?= e($seller['seller_name']) ?></h4>
-                                    <p class="text-[11px] text-slate-500">NIM: <?= e($seller['seller_nim']) ?></p>
+                                    <h3 class="font-bold text-slate-900 text-xs sm:text-sm"><?= e($seller['seller_name']) ?></h3>
+                                    <p class="text-[11px] text-slate-600">NIM: <?= e($seller['seller_nim']) ?></p>
                                 </div>
                             </div>
-                            <div class="text-right">
-                                <div class="flex items-center justify-end gap-1 text-amber-500 font-bold text-xs">
-                                    <?= render_ui_icon('star-solid', 'w-3.5 h-3.5 shrink-0') ?>
+                            <div class="text-right tabular-nums">
+                                <div class="flex items-center justify-end gap-1 text-amber-600 font-bold text-xs">
+                                    <?= render_ui_icon('star-solid', 'w-3.5 h-3.5 text-amber-500 shrink-0') ?>
                                     <span><?= number_format((float)$seller['avg_rating'], 2) ?></span>
-                                    <span class="text-slate-400 font-normal">/ 5.0</span>
+                                    <span class="text-slate-500 font-normal">/ 5.0</span>
                                 </div>
-                                <div class="text-[11px] text-slate-400 mt-0.5">
+                                <div class="text-[11px] text-slate-500 mt-0.5">
                                     <?= $seller['total_reviews'] ?> Ulasan (<?= $seller['five_star'] ?> bintang 5)
                                 </div>
                             </div>

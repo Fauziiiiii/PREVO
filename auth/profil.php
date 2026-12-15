@@ -229,57 +229,56 @@ require_once __DIR__ . '/../views/partials/header.php';
                 </div>
             </div>
 
-            <!-- 3 Metrik Ringkas (Kanan — Adaptif Admin vs Mahasiswa) -->
             <div class="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0 lg:min-w-[330px]">
                 <?php if ($profileIsAdmin): ?>
-                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
-                        <div class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 text-center">
+                        <div class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight tabular-nums">
                             <?= $adminStats['moderated_items'] ?>
                         </div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">
+                        <div class="text-[11px] text-slate-600 mt-0.5">
                             Listing Dimoderasi
                         </div>
                     </div>
 
-                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
-                        <div class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 text-center">
+                        <div class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight tabular-nums">
                             <?= $adminStats['handled_reports'] ?>
                         </div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">
+                        <div class="text-[11px] text-slate-600 mt-0.5">
                             Laporan Ditangani
                         </div>
                     </div>
                 <?php else: ?>
-                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
-                        <div class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 text-center">
+                        <div class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight tabular-nums">
                             <?= count($userItems) ?>
                         </div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">
+                        <div class="text-[11px] text-slate-600 mt-0.5">
                             <?= $isAdmin ? 'Total Listing' : 'Barang Aktif' ?>
                         </div>
                     </div>
 
-                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
-                        <div class="text-base sm:text-lg font-extrabold leading-tight inline-flex items-center justify-center gap-1 <?= $totalReviews > 0 ? 'text-amber-600' : 'text-slate-700' ?>">
+                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 text-center">
+                        <div class="text-base sm:text-lg font-extrabold leading-tight inline-flex items-center justify-center gap-1 tabular-nums <?= $totalReviews > 0 ? 'text-amber-600' : 'text-slate-700' ?>">
                             <?php if ($totalReviews > 0): ?>
                                 <?= render_ui_icon('star-solid', 'w-4 h-4 text-amber-500 shrink-0') ?>
                                 <span><?= number_format($avgRating, 1) ?></span>
                             <?php else: ?>
-                                <?= render_ui_icon('star-outline', 'w-4 h-4 text-slate-400 shrink-0') ?>
+                                <?= render_ui_icon('star-outline', 'w-4 h-4 text-slate-500 shrink-0') ?>
                                 <span class="text-sm font-bold">Baru</span>
                             <?php endif; ?>
                         </div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">
+                        <div class="text-[11px] text-slate-600 mt-0.5">
                             <?= $totalReviews > 0 ? $totalReviews . ' Ulasan' : 'Belum Diulas' ?>
                         </div>
                     </div>
                 <?php endif; ?>
 
-                <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
-                    <div class="text-xs sm:text-sm font-bold text-slate-900 leading-tight pt-0.5">
+                <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 text-center">
+                    <div class="text-xs sm:text-sm font-bold text-slate-900 leading-tight pt-0.5 tabular-nums">
                         <?= format_tanggal($userProfile['created_at'] ?? null) ?>
                     </div>
-                    <div class="text-[11px] text-slate-500 mt-1">
+                    <div class="text-[11px] text-slate-600 mt-1">
                         Bergabung
                     </div>
                 </div>
@@ -492,6 +491,7 @@ require_once __DIR__ . '/../views/partials/header.php';
                                             <div class="flex items-center gap-3">
                                                 <img src="<?= item_image_url($item['image_url']) ?>"
                                                      alt="<?= e($item['title']) ?>"
+                                                     loading="lazy" decoding="async"
                                                      class="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100">
                                                 <div class="min-w-0">
                                                     <div class="font-bold text-slate-900 truncate max-w-[280px]">
@@ -626,20 +626,20 @@ require_once __DIR__ . '/../views/partials/header.php';
 
                 <dl class="space-y-3 text-xs pt-1">
                     <div>
-                        <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Nama Lengkap</dt>
-                        <dd class="mt-0.5 font-semibold text-slate-800 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/80">
+                        <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Nama Lengkap</dt>
+                        <dd class="mt-0.5 font-semibold text-slate-800 px-3 py-2 rounded-lg bg-slate-50">
                             <?= e($userProfile['name']) ?>
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400"><?= $profileIsAdmin ? 'ID / NIP' : 'NIM' ?></dt>
-                        <dd class="mt-0.5 font-mono font-semibold text-slate-800 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/80">
+                        <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-500"><?= $profileIsAdmin ? 'ID / NIP' : 'NIM' ?></dt>
+                        <dd class="mt-0.5 font-mono font-semibold text-slate-800 px-3 py-2 rounded-lg bg-slate-50">
                             <?= e($userProfile['nim']) ?>
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Email Kampus</dt>
-                        <dd class="mt-0.5 font-medium text-slate-800 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+                        <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Email Kampus</dt>
+                        <dd class="mt-0.5 font-medium text-slate-800 px-3 py-2 rounded-lg bg-slate-50 flex items-center justify-between gap-2">
                             <span class="truncate"><?= e($userProfile['email']) ?></span>
                             <?php if ($profileEmailVerified): ?>
                                 <span class="text-emerald-600 shrink-0" title="Terverifikasi"><?= render_ui_icon('check-circle', 'w-4 h-4') ?></span>
@@ -649,14 +649,14 @@ require_once __DIR__ . '/../views/partials/header.php';
                     <?php if (!$profileIsAdmin): ?>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Jurusan</dt>
-                                <dd class="mt-0.5 font-medium text-slate-800 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/80">
+                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Jurusan</dt>
+                                <dd class="mt-0.5 font-medium text-slate-800 px-3 py-2 rounded-lg bg-slate-50">
                                     <?= e($userProfile['jurusan'] ?: '-') ?>
                                 </dd>
                             </div>
                             <div>
-                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Program Studi</dt>
-                                <dd class="mt-0.5 font-medium text-slate-800 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/80">
+                                <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Program Studi</dt>
+                                <dd class="mt-0.5 font-medium text-slate-800 px-3 py-2 rounded-lg bg-slate-50">
                                     <?= e($userProfile['prodi'] ?: '-') ?>
                                 </dd>
                             </div>
@@ -879,6 +879,7 @@ require_once __DIR__ . '/../views/partials/header.php';
                                             <div class="flex items-center gap-3">
                                                 <img src="<?= item_image_url($tx['item_image']) ?>"
                                                      alt="<?= e($tx['item_title']) ?>"
+                                                     loading="lazy" decoding="async"
                                                      class="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100">
                                                 <div class="min-w-0">
                                                     <a href="<?= BASE_URL ?>/barang/detail.php?id=<?= (int)$tx['item_id'] ?>"

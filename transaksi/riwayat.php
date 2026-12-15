@@ -43,35 +43,33 @@ include __DIR__ . '/../views/partials/header.php';
         </div>
     </div>
 
-    <!-- Tabs Navigation -->
-    <div class="flex border-b border-slate-200 mb-6">
+    <div class="flex border-b border-slate-200 mb-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <a href="<?= BASE_URL ?>/transaksi/riwayat.php?tab=buying" 
-           class="py-3 px-5 text-sm font-semibold border-b-2 flex items-center gap-2 transition-colors <?= $tab === 'buying' ? 'border-blue-950 text-blue-950' : 'border-transparent text-slate-500 hover:text-slate-700' ?>">
+           class="py-3 px-4 sm:px-5 text-sm font-semibold border-b-2 flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors <?= $tab === 'buying' ? 'border-blue-950 text-blue-950' : 'border-transparent text-slate-600 hover:text-slate-900' ?>">
             <span>Pembelian Saya (Booking)</span>
-            <span class="px-2 py-0.5 text-xs rounded-full <?= $tab === 'buying' ? 'bg-blue-100 text-blue-950' : 'bg-slate-100 text-slate-600' ?>">
+            <span class="px-2 py-0.5 text-xs rounded-full tabular-nums <?= $tab === 'buying' ? 'bg-blue-100 text-blue-950' : 'bg-slate-100 text-slate-600' ?>">
                 <?= count($buyingList) ?>
             </span>
         </a>
         <a href="<?= BASE_URL ?>/transaksi/riwayat.php?tab=selling" 
-           class="py-3 px-5 text-sm font-semibold border-b-2 flex items-center gap-2 transition-colors <?= $tab === 'selling' ? 'border-blue-950 text-blue-950' : 'border-transparent text-slate-500 hover:text-slate-700' ?>">
+           class="py-3 px-4 sm:px-5 text-sm font-semibold border-b-2 flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors <?= $tab === 'selling' ? 'border-blue-950 text-blue-950' : 'border-transparent text-slate-600 hover:text-slate-900' ?>">
             <span>Penjualan Saya (Order Masuk)</span>
-            <span class="px-2 py-0.5 text-xs rounded-full <?= $tab === 'selling' ? 'bg-blue-100 text-blue-950' : 'bg-slate-100 text-slate-600' ?>">
+            <span class="px-2 py-0.5 text-xs rounded-full tabular-nums <?= $tab === 'selling' ? 'bg-blue-100 text-blue-950' : 'bg-slate-100 text-slate-600' ?>">
                 <?= count($sellingList) ?>
             </span>
         </a>
     </div>
 
-    <!-- TAB 1: PEMBELIAN SAYA -->
     <?php if ($tab === 'buying'): ?>
         <?php if (empty($buyingList)): ?>
             <div class="bg-white rounded-2xl border border-dashed border-slate-200 p-12 text-center max-w-lg mx-auto">
                 <div class="w-16 h-16 bg-blue-50 text-blue-900 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
                     </svg>
                 </div>
-                <h3 class="text-base font-bold text-slate-800">Belum Ada Transaksi Pembelian</h3>
-                <p class="text-sm text-slate-500 mt-1 mb-6">Temukan perlengkapan kuliah bekas berkualitas dari sesama mahasiswa Polinema.</p>
+                <h2 class="text-base font-bold text-slate-800">Belum Ada Transaksi Pembelian</h2>
+                <p class="text-sm text-slate-600 mt-1 mb-6">Temukan perlengkapan kuliah bekas berkualitas dari sesama mahasiswa Polinema.</p>
                 <a href="<?= BASE_URL ?>/barang/index.php" class="inline-flex items-center px-5 py-2.5 rounded-xl bg-blue-950 text-white text-sm font-semibold hover:bg-blue-900 transition-colors shadow-xs">
                     Mulai Belanja
                 </a>
@@ -81,39 +79,35 @@ include __DIR__ . '/../views/partials/header.php';
                 <?php foreach ($buyingList as $tx): ?>
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition-all hover:border-slate-300">
                         <div class="p-5 sm:p-6 flex flex-col md:flex-row gap-5">
-                            <!-- Item Image -->
                             <div class="w-full md:w-36 h-36 shrink-0 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
-                                <?php 
-                                    $imgUrl = item_image_url($tx['item_image']);
-                                ?>
+                                <?php $imgUrl = item_image_url($tx['item_image']); ?>
                                 <img src="<?= $imgUrl ?>" 
                                      alt="<?= e($tx['item_title']) ?>" 
+                                     loading="lazy" decoding="async"
                                      class="w-full h-full object-cover">
                             </div>
 
-                            <!-- Content Info -->
                             <div class="flex-1 flex flex-col justify-between">
                                 <div>
                                     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                                         <div class="flex items-center gap-2">
-                                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
                                                 <?= e($tx['category_name']) ?>
                                             </span>
-                                            <span class="text-xs text-slate-400">
+                                            <span class="text-xs text-slate-500 tabular-nums">
                                                 ID: #TX-<?= $tx['id'] ?> &bull; <?= format_tanggal($tx['created_at']) ?>
                                             </span>
                                         </div>
 
-                                        <!-- Status Badge -->
                                         <div>
                                             <?php if ($tx['status'] === 'pending'): ?>
-                                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
                                                     Booking Aktif (COD Pending)
                                                 </span>
                                             <?php elseif ($tx['status'] === 'selesai'): ?>
                                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                    <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
+                                                    <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                                                         <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                                                     </svg>
                                                     COD Berhasil
@@ -126,33 +120,33 @@ include __DIR__ . '/../views/partials/header.php';
                                         </div>
                                     </div>
 
-                                    <h3 class="text-base font-bold text-slate-900 hover:text-blue-900 transition-colors">
+                                    <h2 class="text-base font-bold text-slate-900 hover:text-blue-900 transition-colors">
                                         <a href="<?= BASE_URL ?>/barang/detail.php?id=<?= $tx['item_id'] ?>">
                                             <?= e($tx['item_title']) ?>
                                         </a>
-                                    </h3>
+                                    </h2>
 
                                     <div class="mt-2 flex flex-wrap items-center gap-y-1 gap-x-6 text-xs text-slate-600">
                                         <div>
-                                            <span class="text-slate-400">Penjual:</span> 
+                                            <span class="text-slate-500">Penjual:</span> 
                                             <span class="font-semibold text-slate-800"><?= e($tx['seller_name']) ?></span> (NIM <?= e($tx['seller_nim']) ?>)
                                         </div>
                                         <div>
-                                            <span class="text-slate-400">Harga Kesepakatan:</span> 
-                                            <span class="font-bold text-emerald-600 text-sm">
+                                            <span class="text-slate-500">Harga Kesepakatan:</span> 
+                                            <span class="font-bold text-emerald-700 text-sm tabular-nums">
                                                 <?= format_rupiah((float)($tx['agreed_price'] ?? $tx['original_price'] ?? 0)) ?>
                                             </span>
                                             <?php if (!empty($tx['agreed_price']) && (float)$tx['agreed_price'] != (float)$tx['original_price']): ?>
-                                                <span class="line-through text-slate-400 ml-1"><?= format_rupiah((float)$tx['original_price']) ?></span>
+                                                <span class="line-through text-slate-500 ml-1 tabular-nums"><?= format_rupiah((float)$tx['original_price']) ?></span>
                                             <?php endif; ?>
                                         </div>
                                     </div>
 
                                     <?php if (!empty($tx['meetup_location']) || !empty($tx['meetup_time'])): ?>
-                                        <div class="mt-2 p-2.5 rounded-lg bg-blue-50/60 border border-blue-100 text-xs text-blue-900 flex flex-wrap gap-4">
+                                        <div class="mt-2.5 py-2 px-3 rounded-lg bg-blue-50/70 text-xs text-blue-900 flex flex-wrap gap-4">
                                             <?php if (!empty($tx['meetup_location'])): ?>
                                                 <div class="flex items-center gap-1.5">
-                                                    <svg class="w-3.5 h-3.5 text-blue-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <svg class="w-3.5 h-3.5 text-blue-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
                                                     </svg>
                                                     <span>Lokasi COD: <strong><?= e($tx['meetup_location']) ?></strong></span>
@@ -160,7 +154,7 @@ include __DIR__ . '/../views/partials/header.php';
                                             <?php endif; ?>
                                             <?php if (!empty($tx['meetup_time'])): ?>
                                                 <div class="flex items-center gap-1.5">
-                                                    <svg class="w-3.5 h-3.5 text-blue-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <svg class="w-3.5 h-3.5 text-blue-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                                     </svg>
                                                     <span>Waktu COD: <strong><?= format_tanggal($tx['meetup_time']) ?></strong></span>
@@ -171,26 +165,25 @@ include __DIR__ . '/../views/partials/header.php';
 
                                     <?php if ($tx['status'] === 'pending' && !empty($tx['expires_at'])): ?>
                                         <div class="mt-2 text-xs font-medium">
-                                            <span class="countdown-timer inline-flex items-center gap-1 text-amber-700" data-expires="<?= strtotime($tx['expires_at']) * 1000 ?>">
+                                            <span class="countdown-timer inline-flex items-center gap-1 text-amber-800 tabular-nums" data-expires="<?= strtotime($tx['expires_at']) * 1000 ?>">
                                                 <?= render_ui_icon('clock', 'w-3.5 h-3.5 shrink-0') ?> Batas Waktu Booking: <?= format_tanggal($tx['expires_at']) ?>
                                             </span>
                                         </div>
                                     <?php endif; ?>
 
-                                    <!-- Indikator Alur Konfirmasi 2-Tahap (Pembeli) -->
                                     <?php if ($tx['status'] === 'pending'): ?>
                                         <?php if (empty($tx['seller_confirmed_at'])): ?>
-                                            <div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+                                            <div class="mt-2.5 p-3 rounded-xl bg-amber-50/80 text-xs text-amber-900 flex items-start gap-2.5">
                                                 <?= render_ui_icon('clock', 'w-4 h-4 text-amber-600 shrink-0 mt-0.5') ?>
                                                 <div>
                                                     <strong class="font-bold">Tahap 1: Menunggu Penjual Menyerahkan Barang</strong>
-                                                    <p class="text-[11px] text-amber-800/90 mt-0.5">
+                                                    <p class="text-[11px] text-amber-900/90 mt-0.5">
                                                         Silakan janjian COD dengan penjual di area kampus. Begitu penjual mengonfirmasi penyerahan barang di web, tombol konfirmasi terima barang akan aktif di sini.
                                                     </p>
                                                 </div>
                                             </div>
                                         <?php else: ?>
-                                            <div class="mt-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-start gap-2.5">
+                                            <div class="mt-2.5 p-3 rounded-xl bg-emerald-50/80 text-xs text-emerald-950 flex items-start gap-2.5">
                                                 <?= render_ui_icon('check-circle', 'w-4 h-4 text-emerald-600 shrink-0 mt-0.5') ?>
                                                 <div>
                                                     <strong class="font-bold text-emerald-900">Tahap 2: Penjual Sudah Menyerahkan Barang!</strong>
@@ -277,17 +270,16 @@ include __DIR__ . '/../views/partials/header.php';
             </div>
         <?php endif; ?>
 
-    <!-- TAB 2: PENJUALAN SAYA -->
     <?php else: ?>
         <?php if (empty($sellingList)): ?>
             <div class="bg-white rounded-2xl border border-dashed border-slate-200 p-12 text-center max-w-lg mx-auto">
                 <div class="w-16 h-16 bg-blue-50 text-blue-900 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                 </div>
-                <h3 class="text-base font-bold text-slate-800">Belum Ada Order Booking Masuk</h3>
-                <p class="text-sm text-slate-500 mt-1 mb-6">Barang jualan Anda yang dibooking oleh calon pembeli akan muncul di sini.</p>
+                <h2 class="text-base font-bold text-slate-800">Belum Ada Order Booking Masuk</h2>
+                <p class="text-sm text-slate-600 mt-1 mb-6">Barang jualan Anda yang dibooking oleh calon pembeli akan muncul di sini.</p>
                 <a href="<?= BASE_URL ?>/barang/kelola.php" class="inline-flex items-center px-5 py-2.5 rounded-xl bg-blue-950 text-white text-sm font-semibold hover:bg-blue-900 transition-colors shadow-xs">
                     Kelola Barang Saya
                 </a>
@@ -297,39 +289,35 @@ include __DIR__ . '/../views/partials/header.php';
                 <?php foreach ($sellingList as $tx): ?>
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition-all hover:border-slate-300">
                         <div class="p-5 sm:p-6 flex flex-col md:flex-row gap-5">
-                            <!-- Item Image -->
                             <div class="w-full md:w-36 h-36 shrink-0 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
-                                <?php 
-                                    $imgUrl = item_image_url($tx['item_image']);
-                                ?>
+                                <?php $imgUrl = item_image_url($tx['item_image']); ?>
                                 <img src="<?= $imgUrl ?>" 
                                      alt="<?= e($tx['item_title']) ?>" 
+                                     loading="lazy" decoding="async"
                                      class="w-full h-full object-cover">
                             </div>
 
-                            <!-- Content Info -->
                             <div class="flex-1 flex flex-col justify-between">
                                 <div>
                                     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                                         <div class="flex items-center gap-2">
-                                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
                                                 <?= e($tx['category_name']) ?>
                                             </span>
-                                            <span class="text-xs text-slate-400">
+                                            <span class="text-xs text-slate-500 tabular-nums">
                                                 ID: #TX-<?= $tx['id'] ?> &bull; <?= format_tanggal($tx['created_at']) ?>
                                             </span>
                                         </div>
 
-                                        <!-- Status Badge -->
                                         <div>
                                             <?php if ($tx['status'] === 'pending'): ?>
-                                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
                                                     Booking Aktif (Menunggu COD)
                                                 </span>
                                             <?php elseif ($tx['status'] === 'selesai'): ?>
                                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                    <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
+                                                    <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                                                         <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                                                     </svg>
                                                     Terjual & Selesai
@@ -342,30 +330,30 @@ include __DIR__ . '/../views/partials/header.php';
                                         </div>
                                     </div>
 
-                                    <h3 class="text-base font-bold text-slate-900">
+                                    <h2 class="text-base font-bold text-slate-900">
                                         <a href="<?= BASE_URL ?>/barang/detail.php?id=<?= $tx['item_id'] ?>" class="hover:text-blue-900 transition-colors">
                                             <?= e($tx['item_title']) ?>
                                         </a>
-                                    </h3>
+                                    </h2>
 
                                     <div class="mt-2 flex flex-wrap items-center gap-y-1 gap-x-6 text-xs text-slate-600">
                                         <div>
-                                            <span class="text-slate-400">Calon Pembeli:</span> 
+                                            <span class="text-slate-500">Calon Pembeli:</span> 
                                             <span class="font-semibold text-slate-800"><?= e($tx['buyer_name']) ?></span> (NIM <?= e($tx['buyer_nim']) ?>)
                                         </div>
                                         <div>
-                                            <span class="text-slate-400">Harga Kesepakatan:</span> 
-                                            <span class="font-bold text-emerald-600 text-sm">
+                                            <span class="text-slate-500">Harga Kesepakatan:</span> 
+                                            <span class="font-bold text-emerald-700 text-sm tabular-nums">
                                                 <?= format_rupiah((float)($tx['agreed_price'] ?? $tx['original_price'] ?? 0)) ?>
                                             </span>
                                             <?php if (!empty($tx['agreed_price']) && (float)$tx['agreed_price'] != (float)$tx['original_price']): ?>
-                                                <span class="line-through text-slate-400 ml-1"><?= format_rupiah((float)$tx['original_price']) ?></span>
+                                                <span class="line-through text-slate-500 ml-1 tabular-nums"><?= format_rupiah((float)$tx['original_price']) ?></span>
                                             <?php endif; ?>
                                         </div>
                                     </div>
 
                                     <?php if (!empty($tx['meetup_location']) || !empty($tx['meetup_time'])): ?>
-                                        <div class="mt-2 p-2.5 rounded-lg bg-blue-50/60 border border-blue-100 text-xs text-blue-900 flex flex-wrap gap-4">
+                                        <div class="mt-2.5 py-2 px-3 rounded-lg bg-blue-50/70 text-xs text-blue-900 flex flex-wrap gap-4">
                                             <?php if (!empty($tx['meetup_location'])): ?>
                                                 <div>Lokasi COD: <strong><?= e($tx['meetup_location']) ?></strong></div>
                                             <?php endif; ?>
@@ -377,26 +365,25 @@ include __DIR__ . '/../views/partials/header.php';
 
                                     <?php if ($tx['status'] === 'pending' && !empty($tx['expires_at'])): ?>
                                         <div class="mt-2 text-xs font-medium">
-                                            <span class="countdown-timer inline-flex items-center gap-1 text-amber-700" data-expires="<?= strtotime($tx['expires_at']) * 1000 ?>">
+                                            <span class="countdown-timer inline-flex items-center gap-1 text-amber-800 tabular-nums" data-expires="<?= strtotime($tx['expires_at']) * 1000 ?>">
                                                 <?= render_ui_icon('clock', 'w-3.5 h-3.5 shrink-0') ?> Batas Waktu Booking: <?= format_tanggal($tx['expires_at']) ?>
                                             </span>
                                         </div>
                                     <?php endif; ?>
 
-                                    <!-- Indikator Alur Konfirmasi 2-Tahap (Penjual) -->
                                     <?php if ($tx['status'] === 'pending'): ?>
                                         <?php if (empty($tx['seller_confirmed_at'])): ?>
-                                            <div class="mt-2.5 p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-blue-950 flex items-start gap-2.5">
+                                            <div class="mt-2.5 p-3 rounded-xl bg-blue-50/70 text-xs text-blue-950 flex items-start gap-2.5">
                                                 <?= render_ui_icon('exchange', 'w-4 h-4 text-blue-700 shrink-0 mt-0.5') ?>
                                                 <div>
                                                     <strong class="font-bold">Tahap 1: Temui Pembeli & Serahkan Barang</strong>
-                                                    <p class="text-[11px] text-blue-900/80 mt-0.5">
+                                                    <p class="text-[11px] text-blue-900/90 mt-0.5">
                                                         Setelah bertemu pembeli di titik COD kampus dan menerima uang pembayaran, klik tombol <strong>"Konfirmasi Serah Barang"</strong> di bawah.
                                                     </p>
                                                 </div>
                                             </div>
                                         <?php else: ?>
-                                            <div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2.5">
+                                            <div class="mt-2.5 p-3 rounded-xl bg-amber-50/80 text-xs text-amber-950 flex items-start gap-2.5">
                                                 <?= render_ui_icon('clock', 'w-4 h-4 text-amber-600 shrink-0 mt-0.5') ?>
                                                 <div>
                                                     <strong class="font-bold text-amber-900">Tahap 2: Menunggu Konfirmasi Penerimaan Pembeli</strong>
@@ -479,34 +466,33 @@ include __DIR__ . '/../views/partials/header.php';
                             </div>
                         </div>
 
-                        <!-- MODAL UPDATE DEAL PENJUAL -->
                         <?php if ($tx['status'] === 'pending'): ?>
-                            <div id="modal-deal-<?= $tx['id'] ?>" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+                            <div id="modal-deal-<?= $tx['id'] ?>" data-deal-modal role="dialog" aria-modal="true" aria-labelledby="modal-deal-title-<?= $tx['id'] ?>" onclick="if(event.target===this) this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
                                 <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                                     <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-                                        <h4 class="font-bold text-sm">Atur Kesepakatan Nego & Lokasi COD</h4>
-                                        <button type="button" onclick="document.getElementById('modal-deal-<?= $tx['id'] ?>').classList.add('hidden')" class="text-slate-400 hover:text-white">&times;</button>
+                                        <h3 id="modal-deal-title-<?= $tx['id'] ?>" class="font-bold text-sm">Atur Kesepakatan Nego & Lokasi COD</h3>
+                                        <button type="button" onclick="document.getElementById('modal-deal-<?= $tx['id'] ?>').classList.add('hidden')" aria-label="Tutup modal kesepakatan" class="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white text-xl leading-none">&times;</button>
                                     </div>
                                     <form action="<?= BASE_URL ?>/transaksi/update_deal.php" method="POST" class="p-6 space-y-4">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="tx_id" value="<?= $tx['id'] ?>">
 
                                         <div>
-                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Kesepakatan Final (Rp) <span class="text-red-500">*</span></label>
-                                            <input type="number" name="agreed_price" value="<?= e($tx['agreed_price'] ?? $tx['original_price']) ?>" min="0" step="1000" required
-                                                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-900">
-                                            <p class="text-[11px] text-slate-400 mt-1">Ubah jika pembeli menawar via WhatsApp.</p>
+                                            <label for="deal-price-<?= $tx['id'] ?>" class="block text-xs font-semibold text-slate-700 mb-1">Harga Kesepakatan Final (Rp) <span class="text-red-500">*</span></label>
+                                            <input id="deal-price-<?= $tx['id'] ?>" type="number" name="agreed_price" value="<?= e($tx['agreed_price'] ?? $tx['original_price']) ?>" min="0" step="1000" required
+                                                   class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
+                                            <p class="text-[11px] text-slate-500 mt-1">Ubah jika pembeli menawar via WhatsApp.</p>
                                         </div>
 
                                         <?php $parsedDealLoc = parse_lokasi_cod($tx['meetup_location'] ?? ''); ?>
 
                                         <div>
-                                            <label class="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 mb-1">
+                                            <label for="deal-loc-<?= $tx['id'] ?>" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 mb-1">
                                                 <?= render_ui_icon('map-pin', 'w-3.5 h-3.5 text-emerald-600 shrink-0') ?>
                                                 <span>Titik Lokasi COD (Polinema) <span class="text-red-500">*</span></span>
                                             </label>
-                                            <select name="cod_location" required
-                                                    class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-900">
+                                            <select id="deal-loc-<?= $tx['id'] ?>" name="cod_location" required
+                                                    class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
                                                 <option value="">Pilih Titik COD Kampus</option>
                                                 <?php 
                                                 $locMatched = false;
@@ -527,30 +513,30 @@ include __DIR__ . '/../views/partials/header.php';
                                         </div>
 
                                         <div>
-                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Patokan COD <span class="text-slate-400 font-normal lowercase">(opsional)</span></label>
-                                            <input type="text" name="cod_note" value="<?= e($parsedDealLoc['note']) ?>" placeholder="Misal: Gazebo barat, meja kantin dekat kasir..."
-                                                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-900">
+                                            <label for="deal-note-<?= $tx['id'] ?>" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Patokan COD <span class="text-slate-500 font-normal lowercase">(opsional)</span></label>
+                                            <input id="deal-note-<?= $tx['id'] ?>" type="text" name="cod_note" value="<?= e($parsedDealLoc['note']) ?>" placeholder="Misal: Gazebo barat, meja kantin dekat kasir..."
+                                                   class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
                                         </div>
 
                                         <div>
-                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Rencana Waktu Janjian</label>
+                                            <label for="deal-time-<?= $tx['id'] ?>" class="block text-xs font-semibold text-slate-700 mb-1">Rencana Waktu Janjian</label>
                                             <?php
                                                 $minMeetup = date('Y-m-d\TH:i', time() + 300);
                                                 $curMeetup = !empty($tx['meetup_time']) ? date('Y-m-d\TH:i', strtotime($tx['meetup_time'])) : '';                                    
                                                 $valMeetup = ($curMeetup !== '' && $curMeetup >= $minMeetup) ? $curMeetup : '';
                                             ?>
-                                            <input type="datetime-local" name="meetup_time" min="<?= $minMeetup ?>" value="<?= $valMeetup ?>"
-                                                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-900">
+                                            <input id="deal-time-<?= $tx['id'] ?>" type="datetime-local" name="meetup_time" min="<?= $minMeetup ?>" value="<?= $valMeetup ?>"
+                                                class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900">
                                             <?php if ($curMeetup !== '' && $valMeetup === ''): ?>
-                                                <p class="text-[11px] text-amber-600 mt-1">Jadwal sebelumnya sudah lewat. Pilih waktu baru, atau kosongkan untuk mempertahankan jadwal lama.</p>
+                                                <p class="text-[11px] text-amber-700 mt-1">Jadwal sebelumnya sudah lewat. Pilih waktu baru, atau kosongkan untuk mempertahankan jadwal lama.</p>
                                             <?php endif; ?>
                                         </div>
 
                                         <div class="flex items-center justify-end gap-2 pt-2">
-                                            <button type="button" onclick="document.getElementById('modal-deal-<?= $tx['id'] ?>').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                                            <button type="button" onclick="document.getElementById('modal-deal-<?= $tx['id'] ?>').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
                                                 Batal
                                             </button>
-                                            <button type="submit" class="px-4 py-2 rounded-xl bg-blue-950 text-white text-xs font-semibold hover:bg-blue-900">
+                                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-blue-950 text-white text-xs font-semibold hover:bg-blue-900">
                                                 Simpan Kesepakatan
                                             </button>
                                         </div>
@@ -594,6 +580,11 @@ function updateCountdowns() {
 }
 setInterval(updateCountdowns, 1000);
 document.addEventListener('DOMContentLoaded', updateCountdowns);
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('[data-deal-modal]').forEach(m => m.classList.add('hidden'));
+    }
+});
 </script>
 
 <?php include __DIR__ . '/../views/partials/footer.php'; ?>
