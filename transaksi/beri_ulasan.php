@@ -114,7 +114,7 @@ include __DIR__ . '/../views/partials/header.php';
                             <label class="flex flex-col items-center cursor-pointer group">
                                 <input type="radio" name="rating" value="<?= $i ?>" required class="sr-only peer" <?= (isset($_POST['rating']) && (int)$_POST['rating'] === $i) ? 'checked' : ($i === 5 ? 'checked' : '') ?>>
                                 <div class="w-12 h-12 rounded-xl flex items-center justify-center border-2 border-slate-200 peer-checked:border-amber-400 peer-checked:bg-amber-50 group-hover:border-amber-300 transition-all">
-                                    <span class="text-amber-400 text-xl font-bold">★</span>
+                                    <?= render_ui_icon('star-solid', 'w-6 h-6 text-amber-400') ?>
                                 </div>
                                 <span class="text-xs text-slate-600 mt-1 font-medium peer-checked:text-amber-700 peer-checked:font-bold"><?= $i ?> Bintang</span>
                             </label>

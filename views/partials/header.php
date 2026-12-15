@@ -35,7 +35,7 @@ $title = isset($pageTitle) ? e($pageTitle) . ' · ' . APP_NAME : APP_NAME . ' ·
     <!-- Persistent Global Banner: Pengingat Verifikasi OTP WhatsApp -->
     <?php
     $currentScript = basename($_SERVER['SCRIPT_NAME'] ?? '');
-    if (is_logged_in() && !is_admin() && (!is_whatsapp_verified() || has_pending_whatsapp_change()) && $currentScript !== 'verifikasi_wa.php'):
+    if (is_logged_in() && (!is_whatsapp_verified() || has_pending_whatsapp_change()) && $currentScript !== 'verifikasi_wa.php'):
         $isPendingWaChange = has_pending_whatsapp_change();
         $bannerWaNumber = $isPendingWaChange
             ? (current_user()['pending_whatsapp'] ?? '')
@@ -50,6 +50,8 @@ $title = isset($pageTitle) ? e($pageTitle) . ' · ' . APP_NAME : APP_NAME . ' ·
                 <p class="leading-snug">
                     <?php if ($isPendingWaChange): ?>
                         Perubahan nomor WhatsApp ke <strong class="font-mono">+<?= e($bannerWaNumber) ?></strong> sedang menunggu verifikasi OTP. Nomor lama Anda tetap aktif hingga verifikasi selesai.
+                    <?php elseif (is_admin()): ?>
+                        Nomor WhatsApp akun Administrator (<strong class="font-mono">+<?= e($bannerWaNumber) ?></strong>) belum terverifikasi. Selesaikan verifikasi OTP untuk mengamankan kontak akun Anda.
                     <?php else: ?>
                         Nomor WhatsApp Anda (<strong class="font-mono">+<?= e($bannerWaNumber) ?></strong>) belum terverifikasi. Selesaikan verifikasi OTP agar dapat menjual dan mem-booking barang.
                     <?php endif; ?>
@@ -75,21 +77,25 @@ $title = isset($pageTitle) ? e($pageTitle) . ' · ' . APP_NAME : APP_NAME . ' ·
         <?php foreach ($flashes as $type => $messages): ?>
             <?php foreach ($messages as $msg): 
                 $bg = 'bg-blue-50 border-blue-200 text-blue-800';
-                $icon = 'ℹ️';
+                $iconName = 'information-circle';
+                $iconColor = 'text-blue-600';
                 if ($type === 'success') {
                     $bg = 'bg-emerald-50 border-emerald-200 text-emerald-800';
-                    $icon = '✅';
+                    $iconName = 'check-circle';
+                    $iconColor = 'text-emerald-600';
                 } elseif ($type === 'error') {
                     $bg = 'bg-rose-50 border-rose-200 text-rose-800';
-                    $icon = '⚠️';
+                    $iconName = 'exclamation-triangle';
+                    $iconColor = 'text-rose-600';
                 } elseif ($type === 'warning') {
                     $bg = 'bg-amber-50 border-amber-200 text-amber-800';
-                    $icon = '🔔';
+                    $iconName = 'bell';
+                    $iconColor = 'text-amber-600';
                 }
             ?>
             <div class="flex items-center justify-between p-3.5 mb-2.5 rounded-lg border text-sm font-medium shadow-xs <?= $bg ?>" role="alert">
-                <div class="flex items-center gap-2">
-                    <span><?= $icon ?></span>
+                <div class="flex items-center gap-2.5">
+                    <?= render_ui_icon($iconName, 'w-5 h-5 shrink-0 ' . $iconColor) ?>
                     <span><?= e($msg) ?></span>
                 </div>
                 <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600 font-bold ml-4 text-base leading-none">&times;</button>

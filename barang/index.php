@@ -129,7 +129,9 @@ require_once __DIR__ . '/../views/partials/header.php';
     <!-- Product Grid -->
     <?php if (empty($items)): ?>
         <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center max-w-lg mx-auto my-8">
-            <span class="text-4xl block mb-3">🔍</span>
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                <?= render_ui_icon('magnifying-glass', 'w-6 h-6') ?>
+            </div>
             <h3 class="text-base font-bold text-slate-900">Tidak ada barang yang cocok</h3>
             <p class="text-xs text-slate-500 mt-1 mb-5">Coba ubah kata kunci pencarian atau ganti filter kategori/kondisi barang.</p>
             <a href="<?= BASE_URL ?>/barang/index.php" class="inline-block px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-lg hover:bg-slate-800">

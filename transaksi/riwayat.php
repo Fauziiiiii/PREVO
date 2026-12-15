@@ -171,8 +171,8 @@ include __DIR__ . '/../views/partials/header.php';
 
                                     <?php if ($tx['status'] === 'pending' && !empty($tx['expires_at'])): ?>
                                         <div class="mt-2 text-xs font-medium">
-                                            <span class="countdown-timer text-amber-700" data-expires="<?= strtotime($tx['expires_at']) * 1000 ?>">
-                                                ⏳ Batas Waktu Booking: <?= format_tanggal($tx['expires_at']) ?>
+                                            <span class="countdown-timer inline-flex items-center gap-1 text-amber-700" data-expires="<?= strtotime($tx['expires_at']) * 1000 ?>">
+                                                <?= render_ui_icon('clock', 'w-3.5 h-3.5 shrink-0') ?> Batas Waktu Booking: <?= format_tanggal($tx['expires_at']) ?>
                                             </span>
                                         </div>
                                     <?php endif; ?>
@@ -180,8 +180,8 @@ include __DIR__ . '/../views/partials/header.php';
                                     <!-- Indikator Alur Konfirmasi 2-Tahap (Pembeli) -->
                                     <?php if ($tx['status'] === 'pending'): ?>
                                         <?php if (empty($tx['seller_confirmed_at'])): ?>
-                                            <div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-                                                <span class="text-base mt-0.5">⏳</span>
+                                            <div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+                                                <?= render_ui_icon('clock', 'w-4 h-4 text-amber-600 shrink-0 mt-0.5') ?>
                                                 <div>
                                                     <strong class="font-bold">Tahap 1: Menunggu Penjual Menyerahkan Barang</strong>
                                                     <p class="text-[11px] text-amber-800/90 mt-0.5">
@@ -190,8 +190,8 @@ include __DIR__ . '/../views/partials/header.php';
                                                 </div>
                                             </div>
                                         <?php else: ?>
-                                            <div class="mt-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-start gap-2">
-                                                <span class="text-base mt-0.5">🎉</span>
+                                            <div class="mt-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-start gap-2.5">
+                                                <?= render_ui_icon('check-circle', 'w-4 h-4 text-emerald-600 shrink-0 mt-0.5') ?>
                                                 <div>
                                                     <strong class="font-bold text-emerald-900">Tahap 2: Penjual Sudah Menyerahkan Barang!</strong>
                                                     <p class="text-[11px] text-emerald-800 mt-0.5">
@@ -235,7 +235,7 @@ include __DIR__ . '/../views/partials/header.php';
                                                                class="text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-100 file:text-slate-700">
                                                     </label>
                                                     <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5">
-                                                        <span>✓</span> Konfirmasi Terima Barang & Selesai
+                                                        <?= render_ui_icon('check', 'w-4 h-4 shrink-0') ?> Konfirmasi Terima Barang & Selesai
                                                     </button>
                                                 </form>
                                             <?php else: ?>
@@ -260,11 +260,11 @@ include __DIR__ . '/../views/partials/header.php';
                                             <?php if (empty($tx['review_id'])): ?>
                                                 <a href="<?= BASE_URL ?>/transaksi/beri_ulasan.php?tx_id=<?= $tx['id'] ?>" 
                                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 text-slate-900 text-xs font-bold hover:bg-amber-500 transition-colors shadow-xs">
-                                                    <span>★</span> Beri Ulasan & Rating
+                                                    <?= render_ui_icon('star-solid', 'w-3.5 h-3.5 shrink-0') ?> Beri Ulasan & Rating
                                                 </a>
                                             <?php else: ?>
-                                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
-                                                    <span>★</span> Diulas: <?= $tx['review_rating'] ?> / 5 Bintang
+                                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
+                                                    <?= render_ui_icon('star-solid', 'w-3.5 h-3.5 text-amber-500 shrink-0') ?> Diulas: <?= $tx['review_rating'] ?> / 5 Bintang
                                                 </span>
                                             <?php endif; ?>
                                         <?php endif; ?>
@@ -377,8 +377,8 @@ include __DIR__ . '/../views/partials/header.php';
 
                                     <?php if ($tx['status'] === 'pending' && !empty($tx['expires_at'])): ?>
                                         <div class="mt-2 text-xs font-medium">
-                                            <span class="countdown-timer text-amber-700" data-expires="<?= strtotime($tx['expires_at']) * 1000 ?>">
-                                                ⏳ Batas Waktu Booking: <?= format_tanggal($tx['expires_at']) ?>
+                                            <span class="countdown-timer inline-flex items-center gap-1 text-amber-700" data-expires="<?= strtotime($tx['expires_at']) * 1000 ?>">
+                                                <?= render_ui_icon('clock', 'w-3.5 h-3.5 shrink-0') ?> Batas Waktu Booking: <?= format_tanggal($tx['expires_at']) ?>
                                             </span>
                                         </div>
                                     <?php endif; ?>
@@ -386,8 +386,8 @@ include __DIR__ . '/../views/partials/header.php';
                                     <!-- Indikator Alur Konfirmasi 2-Tahap (Penjual) -->
                                     <?php if ($tx['status'] === 'pending'): ?>
                                         <?php if (empty($tx['seller_confirmed_at'])): ?>
-                                            <div class="mt-2.5 p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-blue-950 flex items-start gap-2">
-                                                <span class="text-base mt-0.5">🤝</span>
+                                            <div class="mt-2.5 p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-blue-950 flex items-start gap-2.5">
+                                                <?= render_ui_icon('exchange', 'w-4 h-4 text-blue-700 shrink-0 mt-0.5') ?>
                                                 <div>
                                                     <strong class="font-bold">Tahap 1: Temui Pembeli & Serahkan Barang</strong>
                                                     <p class="text-[11px] text-blue-900/80 mt-0.5">
@@ -396,8 +396,8 @@ include __DIR__ . '/../views/partials/header.php';
                                                 </div>
                                             </div>
                                         <?php else: ?>
-                                            <div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
-                                                <span class="text-base mt-0.5">⏳</span>
+                                            <div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2.5">
+                                                <?= render_ui_icon('clock', 'w-4 h-4 text-amber-600 shrink-0 mt-0.5') ?>
                                                 <div>
                                                     <strong class="font-bold text-amber-900">Tahap 2: Menunggu Konfirmasi Penerimaan Pembeli</strong>
                                                     <p class="text-[11px] text-amber-800 mt-0.5">
@@ -409,8 +409,8 @@ include __DIR__ . '/../views/partials/header.php';
                                     <?php endif; ?>
 
                                     <?php if ($tx['status'] === 'selesai' && !empty($tx['review_id'])): ?>
-                                        <div class="mt-2 text-xs text-amber-600 font-semibold flex items-center gap-1">
-                                            <span>★</span> Pembeli memberi rating: <?= $tx['review_rating'] ?> / 5 Bintang
+                                        <div class="mt-2 text-xs text-amber-700 font-semibold flex items-center gap-1">
+                                            <?= render_ui_icon('star-solid', 'w-3.5 h-3.5 text-amber-500 shrink-0') ?> Pembeli memberi rating: <?= $tx['review_rating'] ?> / 5 Bintang
                                         </div>
                                     <?php endif; ?>
                                 </div>
@@ -455,7 +455,7 @@ include __DIR__ . '/../views/partials/header.php';
                                                                class="text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-emerald-50 file:text-emerald-700">
                                                     </label>                                
                                                     <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors shadow-xs flex items-center gap-1.5">
-                                                        <span>✓</span> Konfirmasi Serah Barang
+                                                        <?= render_ui_icon('check', 'w-4 h-4 shrink-0') ?> Konfirmasi Serah Barang
                                                     </button>
                                                 </form>
 
@@ -470,7 +470,7 @@ include __DIR__ . '/../views/partials/header.php';
                                                 </form>
                                             <?php else: ?>
                                                 <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200">
-                                                    <span>✓</span> Barang Sudah Diserahkan
+                                                    <?= render_ui_icon('check-circle', 'w-4 h-4 shrink-0') ?> Barang Sudah Diserahkan
                                                 </span>
                                             <?php endif; ?>
                                         <?php endif; ?>
@@ -501,7 +501,10 @@ include __DIR__ . '/../views/partials/header.php';
                                         <?php $parsedDealLoc = parse_lokasi_cod($tx['meetup_location'] ?? ''); ?>
 
                                         <div>
-                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Titik Lokasi COD (Polinema) <span class="text-red-500">*</span></label>
+                                            <label class="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 mb-1">
+                                                <?= render_ui_icon('map-pin', 'w-3.5 h-3.5 text-emerald-600 shrink-0') ?>
+                                                <span>Titik Lokasi COD (Polinema) <span class="text-red-500">*</span></span>
+                                            </label>
                                             <select name="cod_location" required
                                                     class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-900">
                                                 <option value="">Pilih Titik COD Kampus</option>
@@ -512,12 +515,12 @@ include __DIR__ . '/../views/partials/header.php';
                                                     if ($isSelected) $locMatched = true;
                                                 ?>
                                                     <option value="<?= e($loc['name']) ?>" <?= $isSelected ? 'selected' : '' ?>>
-                                                        📍 <?= e($loc['name']) ?>
+                                                        <?= e($loc['name']) ?>
                                                     </option>
                                                 <?php endforeach; ?>
                                                 <?php if (!empty($parsedDealLoc['location']) && !$locMatched): ?>
                                                     <option value="<?= e($parsedDealLoc['location']) ?>" selected>
-                                                        📍 <?= e($parsedDealLoc['location']) ?> (Sebelumnya)
+                                                        <?= e($parsedDealLoc['location']) ?> (Sebelumnya)
                                                     </option>
                                                 <?php endif; ?>
                                             </select>
@@ -563,6 +566,9 @@ include __DIR__ . '/../views/partials/header.php';
 </div>
 
 <script>
+const countdownClockIcon = <?= json_encode(render_ui_icon('clock', 'w-3.5 h-3.5 shrink-0')) ?>;
+const countdownWarnIcon = <?= json_encode(render_ui_icon('exclamation-triangle', 'w-3.5 h-3.5 shrink-0')) ?>;
+
 function updateCountdowns() {
     const timers = document.querySelectorAll('.countdown-timer');
     const now = Date.now();
@@ -571,7 +577,7 @@ function updateCountdowns() {
         if (isNaN(expires)) return;
         const diff = expires - now;
         if (diff <= 0) {
-            timer.innerHTML = '<span class="text-rose-600 font-bold">⚠️ Waktu Booking Kedaluwarsa</span>';
+            timer.innerHTML = `<span class="text-rose-600 font-bold inline-flex items-center gap-1">${countdownWarnIcon}<span>Waktu Booking Kedaluwarsa</span></span>`;
             return;
         }
         const hours = Math.floor(diff / (1000 * 60 * 60));
@@ -583,7 +589,7 @@ function updateCountdowns() {
             colorStyle = 'text-rose-600 font-bold animate-pulse';
         }
 
-        timer.innerHTML = `⏳ Sisa Waktu Booking: <strong class="${colorStyle}">${hours}j ${minutes}m ${seconds}d</strong>`;
+        timer.innerHTML = `${countdownClockIcon}<span>Sisa Waktu Booking: <strong class="${colorStyle}">${hours}j ${minutes}m ${seconds}d</strong></span>`;
     });
 }
 setInterval(updateCountdowns, 1000);

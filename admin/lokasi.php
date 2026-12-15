@@ -105,7 +105,7 @@ include __DIR__ . '/../views/partials/header.php';
                                 <td class="px-6 py-4 font-mono text-slate-400">#<?= $loc['id'] ?></td>
                                 <td class="px-6 py-4">
                                     <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
-                                        <span class="text-emerald-700">📍</span>
+                                        <?= render_ui_icon('map-pin', 'w-4 h-4 text-emerald-700 shrink-0') ?>
                                         <span><?= e($loc['name']) ?></span>
                                     </div>
                                 </td>
@@ -115,8 +115,8 @@ include __DIR__ . '/../views/partials/header.php';
                                         <input type="hidden" name="action" value="toggle">
                                         <input type="hidden" name="id" value="<?= $loc['id'] ?>">
                                         <button type="submit" title="Klik untuk mengubah status aktif"
-                                                class="px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer transition-transform hover:scale-105 <?= $loc['is_active'] ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' ?>">
-                                            <?= $loc['is_active'] ? '✓ Aktif' : '✕ Nonaktif' ?>
+                                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer transition-transform hover:scale-105 <?= $loc['is_active'] ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' ?>">
+                                            <?= $loc['is_active'] ? render_ui_icon('check', 'w-3.5 h-3.5') . ' Aktif' : render_ui_icon('x-mark', 'w-3.5 h-3.5') . ' Nonaktif' ?>
                                         </button>
                                     </form>
                                 </td>

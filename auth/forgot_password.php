@@ -49,8 +49,8 @@ require_once __DIR__ . '/../views/partials/header.php';
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
         
         <div class="text-center mb-6">
-            <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mx-auto text-xl mb-3 shadow-xs">
-                🔑
+            <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mx-auto mb-3 shadow-xs">
+                <?= render_ui_icon('key', 'w-6 h-6') ?>
             </div>
             <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Lupa Kata Sandi?</h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">
@@ -61,7 +61,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         <?php if (!empty($errors)): ?>
             <div class="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800 space-y-1">
                 <?php foreach ($errors as $err): ?>
-                    <p>⚠️ <?= e($err) ?></p>
+                    <p class="flex items-start gap-1.5"><?= render_ui_icon('exclamation-triangle', 'w-4 h-4 text-rose-600 shrink-0 mt-0.5') ?><span><?= e($err) ?></span></p>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
@@ -69,7 +69,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         <?php if (!empty($successMessage) && !empty($resetLink)): ?>
             <div class="mb-5 p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 space-y-3">
                 <div class="font-bold flex items-center gap-1.5 text-emerald-950">
-                    <span>✓</span> Permintaan Reset Terkirim!
+                    <?= render_ui_icon('check-circle', 'w-4 h-4 text-emerald-600 shrink-0') ?> Permintaan Reset Terkirim!
                 </div>
                 <p class="text-[11px] text-emerald-800 leading-relaxed">
                     <?= e($successMessage) ?>
@@ -77,8 +77,8 @@ require_once __DIR__ . '/../views/partials/header.php';
 
                 <!-- Banner Simulasi Pengujian Lokal / Presentasi Dosen -->
                 <div class="p-3 bg-white/80 rounded-lg border border-emerald-200 text-slate-700 space-y-2">
-                    <div class="font-bold text-[11px] text-slate-800 flex items-center gap-1">
-                        <span>🛠️</span> Mode Pengujian Lokal / Presentasi:
+                    <div class="font-bold text-[11px] text-slate-800 flex items-center gap-1.5">
+                        <?= render_ui_icon('wrench', 'w-3.5 h-3.5 text-slate-600 shrink-0') ?> Mode Pengujian Lokal / Presentasi:
                     </div>
                     <code class="block bg-slate-100 p-2 rounded text-[10px] break-all font-mono text-slate-800 select-all">
                         <?= e($resetLink) ?>

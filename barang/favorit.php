@@ -35,8 +35,11 @@ require_once __DIR__ . '/../views/partials/header.php';
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="mb-6">
-        <h1 class="text-2xl font-extrabold text-slate-950 tracking-tight flex items-center gap-2">
-            <span>❤️ Barang Favorit Saya</span>
+        <h1 class="text-2xl font-extrabold text-slate-950 tracking-tight flex items-center gap-2.5">
+            <span class="inline-flex items-center gap-2">
+                <?= render_ui_icon('heart-solid', 'w-6 h-6 text-rose-500 shrink-0') ?>
+                <span>Barang Favorit Saya</span>
+            </span>
             <span class="text-xs font-semibold text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full">
                 <?= count($favorites) ?> disimpan
             </span>
@@ -46,7 +49,9 @@ require_once __DIR__ . '/../views/partials/header.php';
 
     <?php if (empty($favorites)): ?>
         <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center max-w-md mx-auto my-8">
-            <span class="text-4xl block mb-2">🤍</span>
+            <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-400 flex items-center justify-center mx-auto mb-3">
+                <?= render_ui_icon('heart', 'w-6 h-6') ?>
+            </div>
             <h3 class="text-base font-bold text-slate-900">Belum ada barang favorit</h3>
             <p class="text-xs text-slate-500 mt-1 mb-5">Temukan barang yang Anda minati di katalog dan klik tombol simpan.</p>
             <a href="<?= BASE_URL ?>/barang/index.php" class="inline-block px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-lg hover:bg-slate-800">

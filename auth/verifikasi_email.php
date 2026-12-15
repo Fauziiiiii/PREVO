@@ -29,8 +29,8 @@ require_once __DIR__ . '/../views/partials/header.php';
 <div class="max-w-md mx-auto px-4 py-12">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center">
         
-        <div class="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto text-2xl mb-4">
-            ✉️
+        <div class="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-4">
+            <?= render_ui_icon('mail', 'w-7 h-7') ?>
         </div>
 
         <h1 class="text-xl font-bold text-slate-900 tracking-tight">Verifikasi Email Kampus</h1>
@@ -41,7 +41,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         <!-- Banner Simulasi Demo Lingkungan Lokal -->
         <div class="my-6 p-4 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs text-slate-600">
             <div class="font-bold text-slate-800 mb-1 flex items-center gap-1.5">
-                <span>🛠️</span> Mode Pengujian Lokal / Presentasi:
+                <?= render_ui_icon('wrench', 'w-4 h-4 text-slate-600 shrink-0') ?> Mode Pengujian Lokal / Presentasi:
             </div>
             <p class="text-[11px] text-slate-500 mb-3">
                 Token aktivasi terdeteksi di lingkungan lokal untuk memudahkan proses demonstrasi 4 mata kuliah:

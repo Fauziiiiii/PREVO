@@ -53,7 +53,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         <?php if (!empty($errors)): ?>
             <div class="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800">
                 <?php foreach ($errors as $err): ?>
-                    <p>⚠️ <?= e($err) ?></p>
+                    <p class="flex items-start gap-1.5"><?= render_ui_icon('exclamation-triangle', 'w-4 h-4 text-rose-600 shrink-0 mt-0.5') ?><span><?= e($err) ?></span></p>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
@@ -114,25 +114,29 @@ require_once __DIR__ . '/../views/partials/header.php';
         <!-- Quick Demo Accounts Helper -->
         <div class="mt-8 pt-6 border-t border-slate-100 text-xs">
             <div class="font-bold text-slate-700 mb-2 flex items-center justify-between">
-                <span>⚡ Akun Uji Cepat (Demo):</span>
+                <span class="inline-flex items-center gap-1"><?= render_ui_icon('bolt', 'w-3.5 h-3.5 text-amber-500 shrink-0') ?> Akun Uji Cepat (Demo):</span>
                 <span class="text-[11px] font-normal text-slate-400">Pass: Test@12345</span>
             </div>
             <div class="grid grid-cols-2 gap-2 text-[11px]">
                 <button type="button" onclick="fillLogin('admin@prevo.polinema.ac.id', 'Test@12345')"
                     class="p-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-left font-medium text-slate-700">
-                    👑 <strong>Admin</strong><br><span class="text-slate-400">admin@prevo...</span>
+                    <div class="flex items-center gap-1 font-bold text-slate-800"><?= render_ui_icon('shield-check', 'w-3.5 h-3.5 text-slate-600 shrink-0') ?> Admin</div>
+                    <span class="text-slate-400">admin@prevo...</span>
                 </button>
                 <button type="button" onclick="fillLogin('fauzi@student.polinema.ac.id', 'Test@12345')"
                     class="p-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-left font-medium text-slate-700">
-                    👨‍🎓 <strong>Fauzi (Penjual)</strong><br><span class="text-slate-400">fauzi@student...</span>
+                    <div class="flex items-center gap-1 font-bold text-slate-800"><?= render_ui_icon('academic-cap', 'w-3.5 h-3.5 text-emerald-600 shrink-0') ?> Fauzi (Penjual)</div>
+                    <span class="text-slate-400">fauzi@student...</span>
                 </button>
                 <button type="button" onclick="fillLogin('buyer1@student.polinema.ac.id', 'Test@12345')"
                     class="p-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-left font-medium text-slate-700">
-                    🛒 <strong>Budi (Pembeli)</strong><br><span class="text-slate-400">buyer1@student...</span>
+                    <div class="flex items-center gap-1 font-bold text-slate-800"><?= render_ui_icon('shopping-bag', 'w-3.5 h-3.5 text-blue-600 shrink-0') ?> Budi (Pembeli)</div>
+                    <span class="text-slate-400">buyer1@student...</span>
                 </button>
                 <button type="button" onclick="fillLogin('reyhandhika@student.polinema.ac.id', 'Test@12345')"
                     class="p-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-left font-medium text-slate-700">
-                    💻 <strong>Reyhan (Penjual)</strong><br><span class="text-slate-400">reyhan@student...</span>
+                    <div class="flex items-center gap-1 font-bold text-slate-800"><?= render_ui_icon('laptop', 'w-3.5 h-3.5 text-indigo-600 shrink-0') ?> Reyhan (Penjual)</div>
+                    <span class="text-slate-400">reyhan@student...</span>
                 </button>
             </div>
         </div>

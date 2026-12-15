@@ -82,7 +82,7 @@ include __DIR__ . '/../views/partials/header.php';
         <div class="flex items-center gap-2">
             <a href="<?= BASE_URL ?>/admin/laporan.php?tab=ditolak"
                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-colors shadow-xs">
-                <span>📋</span> Riwayat di Laporan
+                <?= render_ui_icon('clipboard', 'w-4 h-4 text-slate-500 shrink-0') ?> Riwayat di Laporan
             </a>
             <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
                 <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
@@ -224,8 +224,12 @@ include __DIR__ . '/../views/partials/header.php';
 
                                 <?php if (in_array($item['status'], ['ditolak', 'dihapus'], true) && !empty($item['rejection_reason'])): ?>
                                     <div class="mb-4 p-3 rounded-xl border text-xs <?= $item['status'] === 'ditolak' ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-slate-100 border-slate-200 text-slate-800' ?>">
-                                        <div class="font-bold mb-0.5">
-                                            <?= $item['status'] === 'ditolak' ? '📝 Alasan Penolakan:' : '🚨 Alasan Takedown:' ?>
+                                        <div class="font-bold mb-0.5 flex items-center gap-1.5">
+                                            <?php if ($item['status'] === 'ditolak'): ?>
+                                                <?= render_ui_icon('document-text', 'w-4 h-4 shrink-0') ?> Alasan Penolakan:
+                                            <?php else: ?>
+                                                <?= render_ui_icon('shield-exclamation', 'w-4 h-4 shrink-0') ?> Alasan Takedown:
+                                            <?php endif; ?>
                                         </div>
                                         <p class="italic">"<?= e($item['rejection_reason']) ?>"</p>
                                         <?php if (!empty($item['moderator_name'])): ?>
@@ -266,8 +270,8 @@ include __DIR__ . '/../views/partials/header.php';
                                         <input type="hidden" name="action" value="approve">
                                         <input type="hidden" name="item_id" value="<?= $item['id'] ?>">
                                         <input type="hidden" name="return_tab" value="<?= e($activeTab) ?>">
-                                        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 shadow-xs transition-colors">
-                                            ✓ Setujui & Tayangkan
+                                        <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 shadow-xs transition-colors">
+                                            <?= render_ui_icon('check', 'w-4 h-4 shrink-0') ?> Setujui & Tayangkan
                                         </button>
                                     </form>
 
@@ -277,12 +281,12 @@ include __DIR__ . '/../views/partials/header.php';
                                         Lihat Detail &nearr;
                                     </a>
                                     <button type="button" onclick="document.getElementById('modal-revise-<?= $item['id'] ?>').classList.remove('hidden')"
-                                            class="px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold hover:bg-amber-100 transition-colors">
-                                        ↩️ Tarik & Minta Revisi
+                                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold hover:bg-amber-100 transition-colors">
+                                        <?= render_ui_icon('arrow-uturn-left', 'w-4 h-4 shrink-0') ?> Tarik & Minta Revisi
                                     </button>
                                     <button type="button" onclick="document.getElementById('modal-takedown-<?= $item['id'] ?>').classList.remove('hidden')"
-                                            class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500 shadow-xs transition-colors">
-                                        🚨 Takedown Permanen
+                                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500 shadow-xs transition-colors">
+                                        <?= render_ui_icon('shield-exclamation', 'w-4 h-4 shrink-0') ?> Takedown Permanen
                                     </button>
 
                                 <?php elseif ($item['status'] === 'ditolak'): ?>
@@ -291,8 +295,8 @@ include __DIR__ . '/../views/partials/header.php';
                                         <input type="hidden" name="action" value="approve">
                                         <input type="hidden" name="item_id" value="<?= $item['id'] ?>">
                                         <input type="hidden" name="return_tab" value="<?= e($activeTab) ?>">
-                                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 shadow-xs transition-colors">
-                                            ✓ Setujui & Tayangkan Kembali
+                                        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 shadow-xs transition-colors">
+                                            <?= render_ui_icon('check', 'w-4 h-4 shrink-0') ?> Setujui & Tayangkan Kembali
                                         </button>
                                     </form>
                                 <?php endif; ?>
@@ -340,7 +344,9 @@ include __DIR__ . '/../views/partials/header.php';
                         <div id="modal-revise-<?= $item['id'] ?>" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
                             <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                                 <div class="px-6 py-4 bg-amber-600 text-white flex items-center justify-between">
-                                    <h4 class="font-bold text-sm">↩️ Tarik Barang & Minta Revisi</h4>
+                                    <h4 class="font-bold text-sm flex items-center gap-1.5">
+                                        <?= render_ui_icon('arrow-uturn-left', 'w-4 h-4 shrink-0') ?> Tarik Barang & Minta Revisi
+                                    </h4>
                                     <button type="button" onclick="document.getElementById('modal-revise-<?= $item['id'] ?>').classList.add('hidden')" class="text-amber-100 hover:text-white">&times;</button>
                                 </div>
                                 <form action="<?= BASE_URL ?>/admin/moderasi.php" method="POST" class="p-6 space-y-4">
@@ -350,8 +356,9 @@ include __DIR__ . '/../views/partials/header.php';
                                     <input type="hidden" name="return_tab" value="<?= e($activeTab) ?>">
 
                                     <?php if ($item['status'] === 'booking'): ?>
-                                        <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
-                                            ⚠️ Barang ini sedang berstatus <strong>Booking</strong>. Menarik barang ini akan otomatis membatalkan transaksi booking yang sedang berlangsung.
+                                        <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2">
+                                            <?= render_ui_icon('exclamation-triangle', 'w-4 h-4 text-amber-600 shrink-0 mt-0.5') ?>
+                                            <span>Barang ini sedang berstatus <strong>Booking</strong>. Menarik barang ini akan otomatis membatalkan transaksi booking yang sedang berlangsung.</span>
                                         </div>
                                     <?php endif; ?>
 
@@ -380,7 +387,9 @@ include __DIR__ . '/../views/partials/header.php';
                         <div id="modal-takedown-<?= $item['id'] ?>" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
                             <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                                 <div class="px-6 py-4 bg-rose-700 text-white flex items-center justify-between">
-                                    <h4 class="font-bold text-sm">🚨 Takedown Permanen Barang</h4>
+                                    <h4 class="font-bold text-sm flex items-center gap-1.5">
+                                        <?= render_ui_icon('shield-exclamation', 'w-4 h-4 shrink-0') ?> Takedown Permanen Barang
+                                    </h4>
                                     <button type="button" onclick="document.getElementById('modal-takedown-<?= $item['id'] ?>').classList.add('hidden')" class="text-rose-100 hover:text-white">&times;</button>
                                 </div>
                                 <form action="<?= BASE_URL ?>/admin/moderasi.php" method="POST" class="p-6 space-y-4">

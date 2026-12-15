@@ -63,15 +63,15 @@
                             <span>+</span> Jual Barang
                         </a>
 
-                        <div class="hidden md:flex items-center gap-3 text-xs font-medium text-slate-300">
-                            <a href="<?= BASE_URL ?>/barang/kelola.php" class="hover:text-white transition-colors">Barang Saya</a>
-                            <a href="<?= BASE_URL ?>/transaksi/riwayat.php" class="hover:text-white transition-colors">Transaksi</a>
-                            <a href="<?= BASE_URL ?>/barang/favorit.php" class="hover:text-white transition-colors">Favorit</a>
+                        <div class="hidden md:flex items-center gap-1.5 text-xs font-semibold">
+                            <a href="<?= BASE_URL ?>/barang/kelola.php" class="px-2.5 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Barang Saya</a>
+                            <a href="<?= BASE_URL ?>/transaksi/riwayat.php" class="px-2.5 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Transaksi</a>
+                            <a href="<?= BASE_URL ?>/barang/favorit.php" class="px-2.5 py-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors">Favorit</a>
                         </div>
                     <?php endif; ?>
 
                     <!-- Lonceng Notifikasi -->
-                    <a href="<?= BASE_URL ?>/notifikasi/index.php" title="Notifikasi" class="relative p-1.5 text-slate-300 hover:text-white">
+                    <a href="<?= BASE_URL ?>/notifikasi/index.php" title="Notifikasi" class="relative p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 11-6 0"/></svg>
                         <span id="notifBadge" class="<?= $unreadNotifications > 0 ? '' : 'hidden' ?> absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-4 text-center"><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span>
                     </a>
@@ -135,57 +135,57 @@
                 <?php if (is_logged_in()): ?>
                     <?php if (is_admin()): ?>
                         <div class="px-3 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Menu Administrator</div>
-                        <a href="<?= BASE_URL ?>/admin/dashboard.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                            <span>📊</span> Dashboard SIM
+                        <a href="<?= BASE_URL ?>/admin/dashboard.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                            <?= render_ui_icon('chart-bar', 'w-4 h-4 text-slate-400 shrink-0') ?> Dashboard SIM
                         </a>
-                        <a href="<?= BASE_URL ?>/admin/moderasi.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                            <span>🛡️</span> Moderasi Barang
+                        <a href="<?= BASE_URL ?>/admin/moderasi.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                            <?= render_ui_icon('shield-check', 'w-4 h-4 text-slate-400 shrink-0') ?> Moderasi Barang
                         </a>
-                        <a href="<?= BASE_URL ?>/admin/pengguna.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                            <span>👥</span> Manajemen Pengguna
+                        <a href="<?= BASE_URL ?>/admin/pengguna.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                            <?= render_ui_icon('users', 'w-4 h-4 text-slate-400 shrink-0') ?> Manajemen Pengguna
                         </a>
-                        <a href="<?= BASE_URL ?>/admin/kategori.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                            <span>🏷️</span> Manajemen Kategori
+                        <a href="<?= BASE_URL ?>/admin/kategori.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                            <?= render_ui_icon('tag', 'w-4 h-4 text-slate-400 shrink-0') ?> Manajemen Kategori
                         </a>
-                        <a href="<?= BASE_URL ?>/admin/lokasi.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                            <span>📍</span> Titik COD Kampus
+                        <a href="<?= BASE_URL ?>/admin/lokasi.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                            <?= render_ui_icon('map-pin', 'w-4 h-4 text-slate-400 shrink-0') ?> Titik COD Kampus
                         </a>
-                        <a href="<?= BASE_URL ?>/admin/laporan.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                            <span>🚨</span> Laporan Pelanggaran
+                        <a href="<?= BASE_URL ?>/admin/laporan.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                            <?= render_ui_icon('shield-exclamation', 'w-4 h-4 text-slate-400 shrink-0') ?> Laporan Pelanggaran
                         </a>
                     <?php else: ?>
                         <div class="px-3 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Aktivitas Mahasiswa</div>
-                        <a href="<?= BASE_URL ?>/barang/tambah.php" class="px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-500 flex items-center gap-2">
-                            <span>➕</span> Pasang Iklan Barang
+                        <a href="<?= BASE_URL ?>/barang/tambah.php" class="px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-500 flex items-center gap-2.5">
+                            <?= render_ui_icon('plus', 'w-4 h-4 text-white shrink-0') ?> Pasang Iklan Barang
                         </a>
-                        <a href="<?= BASE_URL ?>/barang/kelola.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                            <span>📦</span> Barang Saya
+                        <a href="<?= BASE_URL ?>/barang/kelola.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                            <?= render_ui_icon('cube', 'w-4 h-4 text-slate-400 shrink-0') ?> Barang Saya
                         </a>
-                        <a href="<?= BASE_URL ?>/transaksi/riwayat.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                            <span>🤝</span> Riwayat Transaksi COD
+                        <a href="<?= BASE_URL ?>/transaksi/riwayat.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                            <?= render_ui_icon('exchange', 'w-4 h-4 text-slate-400 shrink-0') ?> Riwayat Transaksi COD
                         </a>
-                        <a href="<?= BASE_URL ?>/barang/favorit.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                            <span>❤️</span> Barang Favorit
+                        <a href="<?= BASE_URL ?>/barang/favorit.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                            <?= render_ui_icon('heart', 'w-4 h-4 text-slate-400 shrink-0') ?> Barang Favorit
                         </a>
-                        <a href="<?= BASE_URL ?>/auth/profil.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                            <span>👤</span> Profil Saya
+                        <a href="<?= BASE_URL ?>/auth/profil.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                            <?= render_ui_icon('user', 'w-4 h-4 text-slate-400 shrink-0') ?> Profil Saya
                         </a>
                     <?php endif; ?>
 
                     <div class="pt-2 border-t border-slate-800 mt-2">
-                        <a href="<?= BASE_URL ?>/auth/logout.php" class="px-3 py-2 rounded-lg text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 flex items-center gap-2 font-semibold">
-                            <span>🚪</span> Keluar Akun
+                        <a href="<?= BASE_URL ?>/auth/logout.php" class="px-3 py-2 rounded-lg text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 flex items-center gap-2.5 font-semibold">
+                            <?= render_ui_icon('logout', 'w-4 h-4 shrink-0') ?> Keluar Akun
                         </a>
                     </div>
                 <?php else: ?>
-                    <a href="<?= BASE_URL ?>/barang/index.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                        <span>🛍️</span> Jelajahi Katalog
+                    <a href="<?= BASE_URL ?>/barang/index.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                        <?= render_ui_icon('shopping-bag', 'w-4 h-4 text-slate-400 shrink-0') ?> Jelajahi Katalog
                     </a>
-                    <a href="<?= BASE_URL ?>/auth/login.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2">
-                        <span>🔑</span> Masuk Akun
+                    <a href="<?= BASE_URL ?>/auth/login.php" class="px-3 py-2 rounded-lg hover:bg-slate-800 hover:text-white flex items-center gap-2.5">
+                        <?= render_ui_icon('key', 'w-4 h-4 text-slate-400 shrink-0') ?> Masuk Akun
                     </a>
-                    <a href="<?= BASE_URL ?>/auth/register.php" class="px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-500 flex items-center gap-2">
-                        <span>🎓</span> Daftar Akun Mahasiswa
+                    <a href="<?= BASE_URL ?>/auth/register.php" class="px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-500 flex items-center gap-2.5">
+                        <?= render_ui_icon('academic-cap', 'w-4 h-4 text-white shrink-0') ?> Daftar Akun Mahasiswa
                     </a>
                 <?php endif; ?>
             </div>

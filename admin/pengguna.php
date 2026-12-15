@@ -187,7 +187,9 @@ include __DIR__ . '/../views/partials/header.php';
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <?php if (empty($usersList)): ?>
             <div class="p-12 text-center">
-                <div class="text-4xl mb-2">👥</div>
+                <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <?= render_ui_icon('users', 'w-6 h-6') ?>
+                </div>
                 <h3 class="text-base font-bold text-slate-800">Pengguna Tidak Ditemukan</h3>
                 <p class="text-xs text-slate-500 mt-1">Coba ubah filter atau kata kunci pencarian.</p>
             </div>
@@ -235,12 +237,12 @@ include __DIR__ . '/../views/partials/header.php';
                                 <td class="px-4 py-4">
                                     <?php if ($u['role'] === 'admin'): ?>
                                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-950 text-amber-300">
-                                            🛡️ Administrator
+                                            <?= render_ui_icon('shield-check', 'w-3.5 h-3.5 shrink-0') ?> Administrator
                                         </span>
                                         <div class="text-[11px] text-slate-400 mt-1">Pengelola Platform</div>
                                     <?php else: ?>
                                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
-                                            🎓 Mahasiswa
+                                            <?= render_ui_icon('academic-cap', 'w-3.5 h-3.5 text-slate-500 shrink-0') ?> Mahasiswa
                                         </span>
                                         <div class="text-[11px] text-slate-600 font-medium mt-1"><?= e($u['jurusan'] ?: '-') ?></div>
                                         <div class="text-[10px] text-slate-400 truncate max-w-[180px]"><?= e($u['prodi'] ?: '-') ?></div>
@@ -265,11 +267,11 @@ include __DIR__ . '/../views/partials/header.php';
                                         <?php endif; ?>
                                     </div>
                                     <div class="flex flex-wrap gap-1 text-[10px]">
-                                        <span class="px-1.5 py-0.5 rounded border <?= $isEmailVerified ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-700' ?>">
-                                            Email <?= $isEmailVerified ? '✓' : '✕' ?>
+                                        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border <?= $isEmailVerified ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-700' ?>">
+                                            Email <?= render_ui_icon($isEmailVerified ? 'check' : 'x-mark', 'w-3 h-3 shrink-0') ?>
                                         </span>
-                                        <span class="px-1.5 py-0.5 rounded border <?= $isWaVerified ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-700' ?>">
-                                            WA <?= $isWaVerified ? '✓' : '✕' ?>
+                                        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border <?= $isWaVerified ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-700' ?>">
+                                            WA <?= render_ui_icon($isWaVerified ? 'check' : 'x-mark', 'w-3 h-3 shrink-0') ?>
                                         </span>
                                     </div>
                                 </td>
@@ -280,15 +282,18 @@ include __DIR__ . '/../views/partials/header.php';
                                         <div><span class="text-slate-400">Listing:</span> <strong class="text-slate-800"><?= (int)$u['total_items'] ?></strong> · <span class="text-slate-400">COD:</span> <strong class="text-slate-800"><?= (int)$u['completed_tx'] ?></strong></div>
                                         <div>
                                             <?php if ((int)$u['total_reviews'] > 0): ?>
-                                                <span class="text-amber-600 font-bold">★ <?= number_format((float)$u['avg_rating'], 1) ?></span>
+                                                <span class="text-amber-600 font-bold inline-flex items-center gap-0.5">
+                                                    <?= render_ui_icon('star-solid', 'w-3.5 h-3.5 text-amber-500 shrink-0') ?>
+                                                    <span><?= number_format((float)$u['avg_rating'], 1) ?></span>
+                                                </span>
                                                 <span class="text-slate-400">(<?= (int)$u['total_reviews'] ?> ulasan)</span>
                                             <?php else: ?>
                                                 <span class="text-slate-400">Belum ada ulasan</span>
                                             <?php endif; ?>
                                         </div>
                                         <?php if ((int)$u['total_reports'] > 0): ?>
-                                            <span class="inline-block px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-semibold text-[10px]">
-                                                ⚠️ <?= (int)$u['total_reports'] ?> laporan diterima
+                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-semibold text-[10px]">
+                                                <?= render_ui_icon('exclamation-triangle', 'w-3 h-3 shrink-0') ?> <?= (int)$u['total_reports'] ?> laporan diterima
                                             </span>
                                         <?php endif; ?>
                                     </div>
@@ -307,8 +312,8 @@ include __DIR__ . '/../views/partials/header.php';
                                                 <?= csrf_field() ?>
                                                 <input type="hidden" name="action" value="manual_activate">
                                                 <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
-                                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 font-semibold transition-colors">
-                                                    ✓ Aktivasi Manual
+                                                <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 font-semibold transition-colors">
+                                                    <?= render_ui_icon('check', 'w-3.5 h-3.5 shrink-0') ?> Aktivasi Manual
                                                 </button>
                                             </form>
                                         <?php endif; ?>
@@ -352,7 +357,7 @@ include __DIR__ . '/../views/partials/header.php';
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-8">
         <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
             <h4 class="font-bold text-sm flex items-center gap-2">
-                <span>🛡️</span> Tambah Akun Administrator Baru
+                <?= render_ui_icon('shield-check', 'w-4 h-4 text-amber-300 shrink-0') ?> Tambah Akun Administrator Baru
             </h4>
             <button type="button" onclick="document.getElementById('modal-add-admin').classList.add('hidden')" class="text-slate-300 hover:text-white text-xl leading-none">&times;</button>
         </div>

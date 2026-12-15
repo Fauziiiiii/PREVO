@@ -19,8 +19,11 @@ require_once __DIR__ . '/../views/partials/header.php';
     
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-200">
         <div>
-            <h1 class="text-2xl font-extrabold text-slate-950 tracking-tight flex items-center gap-2">
-                <span>📦 Kelola Barang Jualan Saya</span>
+            <h1 class="text-2xl font-extrabold text-slate-950 tracking-tight flex items-center gap-2.5">
+                <span class="inline-flex items-center gap-2">
+                    <?= render_ui_icon('cube', 'w-6 h-6 text-emerald-600 shrink-0') ?>
+                    <span>Kelola Barang Jualan Saya</span>
+                </span>
                 <span class="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full">
                     <?= count($sellerItems) ?> total
                 </span>
@@ -36,7 +39,9 @@ require_once __DIR__ . '/../views/partials/header.php';
 
     <?php if (empty($sellerItems)): ?>
         <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center max-w-md mx-auto my-8">
-            <span class="text-4xl block mb-2">📦</span>
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                <?= render_ui_icon('cube', 'w-6 h-6') ?>
+            </div>
             <h3 class="text-base font-bold text-slate-900">Belum ada barang jualan</h3>
             <p class="text-xs text-slate-500 mt-1 mb-5">Miliki barang kos atau buku kuliah yang tidak terpakai? Pasang iklan sekarang.</p>
             <a href="<?= BASE_URL ?>/barang/tambah.php" class="inline-block px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-500">
@@ -65,24 +70,24 @@ require_once __DIR__ . '/../views/partials/header.php';
                             <div class="flex items-center gap-2 flex-wrap mb-1">
                                 <!-- Badge Status -->
                                 <?php if ($item['status'] === 'tersedia'): ?>
-                                    <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                        ✓ Tayang di Katalog
+                                    <span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                        <?= render_ui_icon('check', 'w-3 h-3') ?> Tayang di Katalog
                                     </span>
                                 <?php elseif ($item['status'] === 'booking'): ?>
-                                    <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                        ⏳ Sedang Dibooking
+                                    <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                        <?= render_ui_icon('clock', 'w-3 h-3') ?> Sedang Dibooking
                                     </span>
                                 <?php elseif ($item['status'] === 'menunggu_persetujuan'): ?>
-                                    <span class="bg-indigo-100 text-indigo-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                        ⏱️ Menunggu Review Admin
+                                    <span class="inline-flex items-center gap-1 bg-indigo-100 text-indigo-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                        <?= render_ui_icon('clock', 'w-3 h-3') ?> Menunggu Review Admin
                                     </span>
                                 <?php elseif ($item['status'] === 'ditolak'): ?>
-                                    <span class="bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                        ✕ Ditolak Admin
+                                    <span class="inline-flex items-center gap-1 bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                        <?= render_ui_icon('x-mark', 'w-3 h-3') ?> Ditolak Admin
                                     </span>
                                 <?php elseif ($item['status'] === 'terjual'): ?>
-                                    <span class="bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                        🎉 Terjual
+                                    <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                        <?= render_ui_icon('check-circle', 'w-3 h-3') ?> Terjual
                                     </span>
                                 <?php endif; ?>
 
@@ -99,7 +104,10 @@ require_once __DIR__ . '/../views/partials/header.php';
                             <div class="mt-1 flex items-center gap-3 text-xs">
                                 <span class="font-extrabold text-slate-900 text-sm"><?= format_rupiah($item['price']) ?></span>
                                 <span class="text-slate-400">|</span>
-                                <span class="text-slate-500">📍 <?= e($item['location_info'] ?: 'Kampus Polinema') ?></span>
+                                <span class="text-slate-500 inline-flex items-center gap-1">
+                                    <?= render_ui_icon('map-pin', 'w-3.5 h-3.5 text-slate-400 shrink-0') ?>
+                                    <span><?= e($item['location_info'] ?: 'Kampus Polinema') ?></span>
+                                </span>
                                 <span class="text-slate-400">|</span>
                                 <span class="text-slate-400 text-[11px]"><?= format_tanggal($item['created_at']) ?></span>
                             </div>
@@ -147,7 +155,9 @@ require_once __DIR__ . '/../views/partials/header.php';
 <!-- Modal Konfirmasi Hapus -->
 <div id="deleteModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center">
-        <span class="text-3xl block mb-2">🗑️</span>
+        <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
+            <?= render_ui_icon('trash', 'w-6 h-6') ?>
+        </div>
         <h3 class="font-bold text-slate-900 text-base mb-1">Hapus Listing Barang?</h3>
         <p class="text-xs text-slate-500 mb-5">Barang <strong id="deleteItemTitle" class="text-slate-800"></strong> akan ditarik dari katalog secara permanen.</p>
 

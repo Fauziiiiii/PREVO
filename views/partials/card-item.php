@@ -57,8 +57,9 @@ $photoSrc = $hasPhoto ? BASE_URL . '/' . e($item['image_url']) : null;
             <!-- Category & Location -->
             <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
                 <span class="font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded"><?= e($item['category_name'] ?? 'Umum') ?></span>
-                <span class="truncate max-w-[130px]" title="<?= e($item['location_info'] ?? 'Area Kampus') ?>">
-                    📍 <?= e($item['location_info'] ?? 'Area Kampus') ?>
+                <span class="inline-flex items-center gap-1 min-w-0 max-w-[135px]" title="<?= e($item['location_info'] ?? 'Area Kampus') ?>">
+                    <?= render_ui_icon('map-pin', 'w-3.5 h-3.5 text-slate-400 shrink-0') ?>
+                    <span class="truncate"><?= e($item['location_info'] ?? 'Area Kampus') ?></span>
                 </span>
             </div>
 
@@ -77,8 +78,9 @@ $photoSrc = $hasPhoto ? BASE_URL . '/' . e($item['image_url']) : null;
             <div class="flex items-center justify-between mt-1 text-[11px] text-slate-500">
                 <span class="truncate max-w-[120px]">Oleh <strong><?= e(explode(' ', $item['seller_name'] ?? 'Mahasiswa')[0]) ?></strong></span>
                 <?php if (!empty($item['avg_rating']) && (float)$item['avg_rating'] > 0): ?>
-                    <span class="font-bold text-amber-600 flex items-center gap-0.5">
-                        ★ <?= number_format((float)$item['avg_rating'], 1) ?>
+                    <span class="font-bold text-amber-600 inline-flex items-center gap-0.5">
+                        <?= render_ui_icon('star-solid', 'w-3.5 h-3.5 text-amber-500 shrink-0') ?>
+                        <span><?= number_format((float)$item['avg_rating'], 1) ?></span>
                     </span>
                 <?php else: ?>
                     <span class="text-slate-400">Baru</span>

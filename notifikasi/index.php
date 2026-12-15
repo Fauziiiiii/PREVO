@@ -19,9 +19,15 @@ $data = $notifService->paginate((int)$user['id'], (int)($_GET['page'] ?? 1));
 $pageTitle = 'Notifikasi';
 require_once __DIR__ . '/../views/partials/header.php';
 
-$icons = [
-    'booking_baru' => '🔒', 'jadwal_cod' => '📅', 'serah_terima' => '🤝', 'transaksi_selesai' => '✅',
-    'transaksi_batal' => '❌', 'barang_disetujui' => '👍', 'barang_ditolak' => '⚠️', 'moderasi_baru' => '🛡️',
+$iconMeta = [
+    'booking_baru'      => ['icon' => 'lock-closed',          'class' => 'bg-blue-50 text-blue-600'],
+    'jadwal_cod'        => ['icon' => 'calendar',             'class' => 'bg-indigo-50 text-indigo-600'],
+    'serah_terima'      => ['icon' => 'exchange',             'class' => 'bg-emerald-50 text-emerald-600'],
+    'transaksi_selesai' => ['icon' => 'check-circle',         'class' => 'bg-emerald-50 text-emerald-600'],
+    'transaksi_batal'   => ['icon' => 'x-circle',             'class' => 'bg-rose-50 text-rose-600'],
+    'barang_disetujui'  => ['icon' => 'thumb-up',             'class' => 'bg-emerald-50 text-emerald-600'],
+    'barang_ditolak'    => ['icon' => 'exclamation-triangle', 'class' => 'bg-amber-50 text-amber-600'],
+    'moderasi_baru'     => ['icon' => 'shield-check',         'class' => 'bg-slate-100 text-slate-700'],
 ];
 ?>
 
@@ -42,11 +48,15 @@ $icons = [
         </div>
     <?php else: ?>
         <ul class="space-y-2">
-            <?php foreach ($data['items'] as $n): ?>
+            <?php foreach ($data['items'] as $n):
+                $meta = $iconMeta[$n['type']] ?? ['icon' => 'bell', 'class' => 'bg-slate-100 text-slate-600'];
+            ?>
                 <li>
                     <a href="<?= BASE_URL ?>/notifikasi/buka.php?id=<?= (int)$n['id'] ?>"
                        class="flex gap-3 p-3.5 rounded-xl border transition-colors <?= $n['is_read'] ? 'bg-white border-slate-200 hover:bg-slate-50' : 'bg-emerald-50/60 border-emerald-200 hover:bg-emerald-50' ?>">
-                        <span class="text-lg leading-none mt-0.5"><?= $icons[$n['type']] ?? '🔔' ?></span>
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 <?= $meta['class'] ?>">
+                            <?= render_ui_icon($meta['icon'], 'w-4 h-4') ?>
+                        </span>
                         <span class="flex-1 min-w-0">
                             <span class="block text-sm <?= $n['is_read'] ? 'font-semibold text-slate-800' : 'font-bold text-slate-900' ?>"><?= e($n['title']) ?></span>
                             <span class="block text-xs text-slate-600 mt-0.5"><?= e($n['body']) ?></span>

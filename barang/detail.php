@@ -113,7 +113,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         <div class="flex items-center gap-2">
             <?php if ($isAdmin): ?>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-amber-300 text-xs font-bold">
-                    <span>🛡️</span> Mode Moderator Admin
+                    <?= render_ui_icon('shield-check', 'w-4 h-4 shrink-0') ?> Mode Moderator Admin
                 </span>
             <?php else: ?>
                 <!-- Tombol Bookmark Favorit -->
@@ -124,7 +124,7 @@ require_once __DIR__ . '/../views/partials/header.php';
                         <input type="hidden" name="redirect" value="<?= e($_SERVER['REQUEST_URI']) ?>">
                         <button type="submit" 
                                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors <?= $isFavorited ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50' ?>">
-                            <span><?= $isFavorited ? '❤️' : '🤍' ?></span>
+                            <?= render_ui_icon($isFavorited ? 'heart-solid' : 'heart', 'w-4 h-4 shrink-0 ' . ($isFavorited ? 'text-rose-500' : 'text-slate-400')) ?>
                             <span><?= $isFavorited ? 'Tersimpan' : 'Favorit' ?></span>
                         </button>
                     </form>
@@ -133,8 +133,8 @@ require_once __DIR__ . '/../views/partials/header.php';
                 <!-- Tombol Laporkan -->
                 <?php if (!$isSeller): ?>
                     <button type="button" onclick="document.getElementById('reportModal').classList.remove('hidden')"
-                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 text-xs font-semibold bg-white transition-colors">
-                        <span>🚩</span> Laporkan
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 text-xs font-semibold bg-white transition-colors">
+                        <?= render_ui_icon('flag', 'w-4 h-4 shrink-0') ?> Laporkan
                     </button>
                 <?php endif; ?>
             <?php endif; ?>
@@ -211,7 +211,7 @@ require_once __DIR__ . '/../views/partials/header.php';
                 <div class="pt-4 border-t border-slate-100">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Titik Temu COD / Lokasi Penjual</h3>
                     <div class="flex items-center gap-2 text-sm text-slate-800 font-semibold">
-                        <span class="text-emerald-700 text-base">📍</span>
+                        <?= render_ui_icon('map-pin', 'w-4 h-4 text-emerald-700 shrink-0') ?>
                         <span><?= e($item['location_info'] ?: 'Lingkungan Kampus Polinema') ?></span>
                     </div>
                     <p class="text-xs text-slate-500 mt-1">Disarankan bertransaksi di titik ramai kampus (Kantin Graha, Gedung Sipil, atau Perpustakaan).</p>
@@ -236,7 +236,7 @@ require_once __DIR__ . '/../views/partials/header.php';
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-3">
                         <div class="flex items-center justify-between">
                             <span class="font-bold text-slate-900 flex items-center gap-1.5">
-                                <span>🛡️</span> Panel Moderasi Langsung
+                                <?= render_ui_icon('shield-check', 'w-4 h-4 text-slate-700 shrink-0') ?> Panel Moderasi Langsung
                             </span>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-200 text-slate-800">
                                 <?= e($item['status']) ?>
@@ -259,12 +259,12 @@ require_once __DIR__ . '/../views/partials/header.php';
                             </p>
                             <div class="space-y-2 pt-1">
                                 <button type="button" onclick="openAdminModModal('admin_revise')"
-                                        class="w-full py-2.5 px-4 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs transition-colors">
-                                    ↩️ Tarik dari Katalog & Minta Revisi
+                                        class="w-full py-2.5 px-4 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs transition-colors inline-flex items-center justify-center gap-1.5">
+                                    <?= render_ui_icon('arrow-uturn-left', 'w-4 h-4 shrink-0') ?> Tarik dari Katalog & Minta Revisi
                                 </button>
                                 <button type="button" onclick="openAdminModModal('admin_takedown')"
-                                        class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-xs transition-colors">
-                                    🚨 Takedown Permanen Barang Ini
+                                        class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-xs transition-colors inline-flex items-center justify-center gap-1.5">
+                                    <?= render_ui_icon('shield-exclamation', 'w-4 h-4 shrink-0') ?> Takedown Permanen Barang Ini
                                 </button>
                             </div>
                         <?php elseif (in_array($item['status'], ['menunggu_persetujuan', 'ditolak'], true)): ?>
@@ -272,13 +272,13 @@ require_once __DIR__ . '/../views/partials/header.php';
                                 <form action="<?= BASE_URL ?>/barang/detail.php?id=<?= (int)$item['id'] ?>" method="POST" onsubmit="return confirm('Setujui dan tayangkan barang ini di katalog?')">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="admin_approve">
-                                    <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-colors">
-                                        ✓ Setujui & Tayangkan di Katalog
+                                    <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition-colors inline-flex items-center justify-center gap-1.5">
+                                        <?= render_ui_icon('check', 'w-4 h-4 shrink-0') ?> Setujui & Tayangkan di Katalog
                                     </button>
                                 </form>
                                 <button type="button" onclick="openAdminModModal('admin_takedown')"
-                                        class="w-full py-2.5 px-4 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 font-bold text-xs transition-colors">
-                                    🚨 Takedown Permanen
+                                        class="w-full py-2.5 px-4 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 font-bold text-xs transition-colors inline-flex items-center justify-center gap-1.5">
+                                    <?= render_ui_icon('shield-exclamation', 'w-4 h-4 shrink-0') ?> Takedown Permanen
                                 </button>
                             </div>
                         <?php elseif ($item['status'] === 'dihapus'): ?>
@@ -293,8 +293,10 @@ require_once __DIR__ . '/../views/partials/header.php';
                 <?php elseif ($isSeller): ?>
                     <!-- Kasus: Pemilik Barang Sendiri -->
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center text-xs text-slate-600 mb-3">
-                        <span class="font-bold text-slate-800 block mb-1">📦 Ini adalah barang jualan Anda</span>
-                        Status saat ini: <strong class="text-emerald-700 uppercase"><?= e($item['status']) ?></strong>
+                        <span class="font-bold text-slate-800 inline-flex items-center justify-center gap-1.5 mb-1">
+                            <?= render_ui_icon('cube', 'w-4 h-4 text-slate-600 shrink-0') ?> Ini adalah barang jualan Anda
+                        </span>
+                        <div class="mt-0.5">Status saat ini: <strong class="text-emerald-700 uppercase"><?= e($item['status']) ?></strong></div>
                     </div>
                     <a href="<?= BASE_URL ?>/barang/kelola.php" 
                        class="block w-full text-center py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl transition-all">
@@ -305,7 +307,7 @@ require_once __DIR__ . '/../views/partials/header.php';
                     <!-- Kasus: Pembeli sedang mem-booking barang ini (WhatsApp UNLOCKED) -->
                     <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 mb-4">
                         <div class="font-bold text-sm flex items-center gap-1.5 mb-1">
-                            <span>🎉</span> Anda Berhasil Mem-Booking Barang Ini!
+                            <?= render_ui_icon('check-circle', 'w-4 h-4 text-emerald-600 shrink-0') ?> Anda Berhasil Mem-Booking Barang Ini!
                         </div>
                         <p class="leading-relaxed">
                             Barang diamankan selama 24 jam. Segera hubungi penjual via WhatsApp untuk koordinasi waktu dan titik temu COD.
@@ -318,7 +320,7 @@ require_once __DIR__ . '/../views/partials/header.php';
                     ?>
                     <a href="<?= $waUrl ?>" target="_blank" rel="noopener noreferrer"
                        class="w-full flex items-center justify-center gap-2 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-xl shadow-md transition-all">
-                        <span>💬</span> Chat Penjual di WhatsApp
+                        <?= render_ui_icon('chat', 'w-4 h-4 shrink-0') ?> Chat Penjual di WhatsApp
                     </a>
 
                     <a href="<?= BASE_URL ?>/transaksi/riwayat.php" 
@@ -329,8 +331,10 @@ require_once __DIR__ . '/../views/partials/header.php';
                 <?php elseif ($item['status'] === 'booking'): ?>
                     <!-- Kasus: Sedang dibooking oleh mahasiswa lain -->
                     <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 text-center">
-                        <span class="font-bold block mb-1">⏳ Barang Sedang Dibooking</span>
-                        Barang ini sedang dalam proses janji temu COD oleh mahasiswa lain. Jika transaksi dibatalkan atau lewat 24 jam, barang akan otomatis tersedia kembali.
+                        <span class="font-bold inline-flex items-center justify-center gap-1.5 mb-1">
+                            <?= render_ui_icon('clock', 'w-4 h-4 text-amber-600 shrink-0') ?> Barang Sedang Dibooking
+                        </span>
+                        <p>Barang ini sedang dalam proses janji temu COD oleh mahasiswa lain. Jika transaksi dibatalkan atau lewat 24 jam, barang akan otomatis tersedia kembali.</p>
                     </div>
 
                 <?php elseif ($item['status'] === 'tersedia'): ?>
@@ -338,12 +342,12 @@ require_once __DIR__ . '/../views/partials/header.php';
                     <button type="button" 
                             onclick="openBookingModal(<?= (int)$item['id'] ?>, '<?= e(addslashes($item['title'])) ?>', '<?= format_rupiah($item['price']) ?>')"
                             class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
-                        <span>🔒</span> Booking 1-Klik (Kunci Barang 24 Jam)
+                        <?= render_ui_icon('lock-closed', 'w-4 h-4 shrink-0') ?> Booking 1-Klik (Kunci Barang 24 Jam)
                     </button>
 
                     <div class="mt-4 p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 space-y-1.5 leading-relaxed">
-                        <div class="font-bold text-slate-800 flex items-center gap-1">
-                            <span>🛡️</span> Kebijakan Privasi Kontak (Opsi B):
+                        <div class="font-bold text-slate-800 flex items-center gap-1.5">
+                            <?= render_ui_icon('shield-check', 'w-4 h-4 text-emerald-700 shrink-0') ?> Kebijakan Privasi Kontak:
                         </div>
                         <p>
                             Nomor WhatsApp penjual dilindungi dan <strong>akan langsung terbuka otomatis</strong> begitu Anda menekan tombol booking di atas untuk memastikan transaksi aman tanpa spam.
@@ -376,13 +380,19 @@ require_once __DIR__ . '/../views/partials/header.php';
                 </div>
 
                 <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs">
-                    <div>
+                    <div class="flex items-center gap-1.5">
                         <?php if ((int)$item['total_reviews'] > 0): ?>
-                            <span class="font-bold text-amber-600 text-sm">★ <?= number_format((float)$item['avg_rating'], 1) ?></span>
-                            <span class="text-slate-500 ml-1">(<?= (int)$item['total_reviews'] ?> Ulasan COD)</span>
+                            <span class="font-bold text-amber-600 text-sm inline-flex items-center gap-1">
+                                <?= render_ui_icon('star-solid', 'w-4 h-4 text-amber-500 shrink-0') ?>
+                                <span><?= number_format((float)$item['avg_rating'], 1) ?></span>
+                            </span>
+                            <span class="text-slate-500">(<?= (int)$item['total_reviews'] ?> Ulasan COD)</span>
                         <?php else: ?>
-                            <span class="font-semibold text-slate-700 text-xs">⭐ Penjual Baru</span>
-                            <span class="text-slate-400 ml-1 text-[11px]">(Belum ada ulasan)</span>
+                            <span class="font-semibold text-slate-700 text-xs inline-flex items-center gap-1">
+                                <?= render_ui_icon('star-outline', 'w-4 h-4 text-slate-400 shrink-0') ?>
+                                <span>Penjual Baru</span>
+                            </span>
+                            <span class="text-slate-400 text-[11px]">(Belum ada ulasan)</span>
                         <?php endif; ?>
                     </div>
                     <span class="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-[11px]">
@@ -394,7 +404,7 @@ require_once __DIR__ . '/../views/partials/header.php';
             <!-- Petunjuk Keamanan COD -->
             <div class="p-4 bg-slate-900 text-white rounded-2xl text-xs space-y-1.5 shadow-xs">
                 <div class="font-bold text-emerald-400 flex items-center gap-1.5">
-                    <span>💡</span> Tips Transaksi Aman PREVO:
+                    <?= render_ui_icon('light-bulb', 'w-4 h-4 shrink-0') ?> Tips Transaksi Aman PREVO:
                 </div>
                 <ul class="list-disc list-inside text-slate-300 space-y-1 text-[11px] leading-relaxed">
                     <li>Selalu bertemu di area publik kampus Polinema.</li>
@@ -416,7 +426,7 @@ require_once __DIR__ . '/../views/partials/header.php';
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                <span>🚩</span> Laporkan Listing Barang Ini
+                <?= render_ui_icon('flag', 'w-4 h-4 text-rose-600 shrink-0') ?> Laporkan Listing Barang Ini
             </h3>
             <button type="button" onclick="document.getElementById('reportModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
         </div>
@@ -504,13 +514,13 @@ function openAdminModModal(actionType) {
 
     if (actionType === 'admin_revise') {
         header.className = 'px-6 py-4 bg-amber-600 text-white flex items-center justify-between';
-        title.textContent = '↩️ Tarik dari Katalog & Minta Revisi';
+        title.textContent = 'Tarik dari Katalog & Minta Revisi';
         desc.textContent = 'Barang akan diturunkan dari katalog publik dengan status Ditolak agar penjual dapat memperbaiki data sesuai catatan Anda. Booking aktif (jika ada) akan dibatalkan.';
         submitBtn.className = 'px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold';
         submitBtn.textContent = 'Tarik & Minta Revisi';
     } else {
         header.className = 'px-6 py-4 bg-rose-700 text-white flex items-center justify-between';
-        title.textContent = '🚨 Takedown Permanen Barang';
+        title.textContent = 'Takedown Permanen Barang';
         desc.textContent = 'Barang akan dicabut secara permanen dari katalog publik dan tercatat di riwayat Takedown Admin. Booking aktif (jika ada) akan dibatalkan otomatis.';
         submitBtn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold';
         submitBtn.textContent = 'Ya, Takedown Permanen';

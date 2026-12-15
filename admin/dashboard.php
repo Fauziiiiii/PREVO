@@ -34,10 +34,10 @@ include __DIR__ . '/../views/partials/header.php';
         </div>
         <div class="flex items-center gap-2">
             <a href="<?= BASE_URL ?>/admin/moderasi.php" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-950 text-white text-xs font-bold hover:bg-blue-900 transition-colors shadow-xs">
-                <span>🛡️</span> Moderasi Barang (<?= $summary['pending_items'] ?>)
+                <?= render_ui_icon('shield-check', 'w-4 h-4 shrink-0') ?> Moderasi Barang (<?= $summary['pending_items'] ?>)
             </a>
             <a href="<?= BASE_URL ?>/admin/laporan.php" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-colors shadow-xs">
-                <span>⚠️</span> Laporan (<?= $summary['pending_reports'] ?>)
+                <?= render_ui_icon('exclamation-triangle', 'w-4 h-4 text-amber-500 shrink-0') ?> Laporan (<?= $summary['pending_reports'] ?>)
             </a>
         </div>
     </div>
@@ -274,7 +274,7 @@ include __DIR__ . '/../views/partials/header.php';
                             </div>
                             <div class="text-right">
                                 <div class="flex items-center justify-end gap-1 text-amber-500 font-bold text-xs">
-                                    <span>★</span>
+                                    <?= render_ui_icon('star-solid', 'w-3.5 h-3.5 shrink-0') ?>
                                     <span><?= number_format((float)$seller['avg_rating'], 2) ?></span>
                                     <span class="text-slate-400 font-normal">/ 5.0</span>
                                 </div>

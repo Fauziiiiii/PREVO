@@ -81,12 +81,14 @@ require_once __DIR__ . '/../views/partials/header.php';
                 <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Pasang Iklan Barang</h1>
                 <p class="text-xs text-slate-500 mt-0.5">Jual perlengkapan kos, buku, atau elektronik kepada sesama mahasiswa.</p>
             </div>
-            <span class="text-2xl">📦</span>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                <?= render_ui_icon('cube', 'w-5 h-5') ?>
+            </div>
         </div>
 
         <!-- Banner Info Kebijakan Moderasi Admin -->
         <div class="mb-6 p-3.5 bg-indigo-50 border border-indigo-100 rounded-xl text-xs text-indigo-950 flex items-start gap-2.5">
-            <span class="text-base mt-0.5">🛡️</span>
+            <?= render_ui_icon('shield-check', 'w-4 h-4 text-indigo-600 shrink-0 mt-0.5') ?>
             <div>
                 <strong class="font-bold">Kurasi Keamanan Platform:</strong>
                 <p class="text-[11px] text-indigo-900/80 mt-0.5 leading-relaxed">
@@ -98,7 +100,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         <?php if (!empty($errors)): ?>
             <div class="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800">
                 <?php foreach ($errors as $err): ?>
-                    <p>⚠️ <?= e($err) ?></p>
+                    <p class="flex items-start gap-1.5"><?= render_ui_icon('exclamation-triangle', 'w-4 h-4 text-rose-600 shrink-0 mt-0.5') ?><span><?= e($err) ?></span></p>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
@@ -147,13 +149,16 @@ require_once __DIR__ . '/../views/partials/header.php';
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Titik COD (Area Kampus)</label>
+                    <label class="inline-flex items-center gap-1 text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <?= render_ui_icon('map-pin', 'w-3.5 h-3.5 text-emerald-600 shrink-0') ?>
+                        <span>Titik COD (Area Kampus)</span>
+                    </label>
                     <select name="cod_location" required
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-emerald-600">
                         <option value="">Pilih Titik COD Kampus</option>
                         <?php foreach ($codLocations as $loc): ?>
                             <option value="<?= e($loc['name']) ?>" <?= $formData['cod_location'] === $loc['name'] ? 'selected' : '' ?>>
-                                📍 <?= e($loc['name']) ?>
+                                <?= e($loc['name']) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -209,7 +214,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         <!-- Header Modal -->
         <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
             <div class="flex items-center gap-2">
-                <span class="text-lg">📦</span>
+                <?= render_ui_icon('cube', 'w-5 h-5 text-emerald-400 shrink-0') ?>
                 <h3 class="font-bold text-sm">Konfirmasi Pasang Iklan Barang</h3>
             </div>
             <button type="button" onclick="closeConfirmModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
@@ -224,8 +229,8 @@ require_once __DIR__ . '/../views/partials/header.php';
             <!-- Kartu Ringkasan -->
             <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
                 <div class="flex items-start gap-3.5">
-                    <div id="modalPhotoThumb" class="w-16 h-16 rounded-xl bg-slate-200 border border-slate-300 overflow-hidden shrink-0 flex items-center justify-center text-slate-400 text-xl font-bold">
-                        📦
+                    <div id="modalPhotoThumb" class="w-16 h-16 rounded-xl bg-slate-200 border border-slate-300 overflow-hidden shrink-0 flex items-center justify-center text-slate-400">
+                        <?= render_ui_icon('cube', 'w-7 h-7') ?>
                     </div>
                     <div class="flex-1 min-w-0">
                         <h4 id="modalTitle" class="font-bold text-slate-900 text-sm truncate"></h4>
@@ -239,7 +244,9 @@ require_once __DIR__ . '/../views/partials/header.php';
 
                 <div class="pt-2.5 border-t border-slate-200 text-xs space-y-1">
                     <div class="flex items-start gap-1.5 text-slate-600">
-                        <span class="text-slate-400 shrink-0">📍 Titik COD:</span>
+                        <span class="text-slate-400 shrink-0 inline-flex items-center gap-1">
+                            <?= render_ui_icon('map-pin', 'w-3.5 h-3.5 text-emerald-600 shrink-0') ?> Titik COD:
+                        </span>
                         <span id="modalLocation" class="font-semibold text-slate-800"></span>
                     </div>
                 </div>
@@ -247,7 +254,7 @@ require_once __DIR__ . '/../views/partials/header.php';
 
             <!-- Notice Moderasi Kampus -->
             <div class="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-950 text-xs leading-relaxed flex items-start gap-2.5">
-                <span class="text-base shrink-0 mt-0.5">🛡️</span>
+                <?= render_ui_icon('shield-check', 'w-4 h-4 text-amber-600 shrink-0 mt-0.5') ?>
                 <div>
                     <strong class="font-bold text-amber-950 block mb-0.5">Ketentuan Kurasi & Keamanan Kampus:</strong>
                     <p class="text-[11px] text-amber-900/90 leading-relaxed">
@@ -264,7 +271,8 @@ require_once __DIR__ . '/../views/partials/header.php';
                 </button>
                 <button type="button" id="btnSubmitItem" onclick="submitItemForm()"
                     class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5">
-                    <span>✓ Ya, Pasang Iklan Sekarang</span>
+                    <?= render_ui_icon('check', 'w-4 h-4 shrink-0') ?>
+                    <span>Ya, Pasang Iklan Sekarang</span>
                 </button>
             </div>
         </div>
@@ -328,7 +336,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         }).format(priceVal);
 
         const codLocSelect = form.elements['cod_location'];
-        const codLoc = codLocSelect.options[codLocSelect.selectedIndex]?.text.replace('📍', '').trim() || '-';
+        const codLoc = codLocSelect.options[codLocSelect.selectedIndex]?.text.trim() || '-';
         const codNote = form.elements['cod_note'] ? form.elements['cod_note'].value.trim() : '';
         const fullLoc = codNote ? `${codLoc} — ${codNote}` : codLoc;
 
@@ -344,7 +352,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         if (uploadedImageDataUrl) {
             thumbContainer.innerHTML = `<img src="${uploadedImageDataUrl}" alt="Thumbnail" class="w-full h-full object-cover">`;
         } else {
-            thumbContainer.innerHTML = `<span class="text-2xl">📦</span>`;
+            thumbContainer.innerHTML = <?= json_encode(render_ui_icon('cube', 'w-7 h-7 text-slate-400')) ?>;
         }
 
         document.getElementById('confirmModal').classList.remove('hidden');

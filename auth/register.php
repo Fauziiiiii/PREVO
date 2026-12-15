@@ -51,7 +51,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         
         <div class="text-center mb-6">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 mb-2">
-                🎓 Civitas Akademika Polinema
+                <?= render_ui_icon('academic-cap', 'w-4 h-4 shrink-0') ?> Civitas Akademika Polinema
             </span>
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Daftar Akun PREVO</h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">Gunakan identitas kampus resmi untuk ekosistem jual-beli yang aman.</p>
@@ -60,7 +60,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         <?php if (!empty($errors)): ?>
             <div class="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800">
                 <?php foreach ($errors as $err): ?>
-                    <p>⚠️ <?= e($err) ?></p>
+                    <p class="flex items-start gap-1.5"><?= render_ui_icon('exclamation-triangle', 'w-4 h-4 text-rose-600 shrink-0 mt-0.5') ?><span><?= e($err) ?></span></p>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>

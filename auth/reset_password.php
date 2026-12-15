@@ -48,8 +48,8 @@ require_once __DIR__ . '/../views/partials/header.php';
         <?php if ($isSuccess): ?>
             <!-- Tampilan Berhasil Reset -->
             <div class="text-center py-4 space-y-4">
-                <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl shadow-xs">
-                    ✓
+                <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-xs">
+                    <?= render_ui_icon('check', 'w-7 h-7') ?>
                 </div>
                 <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Kata Sandi Diperbarui!</h1>
                 <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -66,8 +66,8 @@ require_once __DIR__ . '/../views/partials/header.php';
         <?php elseif ($tokenValid): ?>
             <!-- Form Atur Ulang Kata Sandi -->
             <div class="text-center mb-6">
-                <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto text-xl mb-3 shadow-xs">
-                    🔒
+                <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-3 shadow-xs">
+                    <?= render_ui_icon('lock-closed', 'w-6 h-6') ?>
                 </div>
                 <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Atur Ulang Kata Sandi</h1>
                 <p class="text-xs sm:text-sm text-slate-500 mt-1">
@@ -78,7 +78,7 @@ require_once __DIR__ . '/../views/partials/header.php';
             <?php if (!empty($errors)): ?>
                 <div class="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800 space-y-1">
                     <?php foreach ($errors as $err): ?>
-                        <p>⚠️ <?= e($err) ?></p>
+                        <p class="flex items-start gap-1.5"><?= render_ui_icon('exclamation-triangle', 'w-4 h-4 text-rose-600 shrink-0 mt-0.5') ?><span><?= e($err) ?></span></p>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
@@ -136,8 +136,8 @@ require_once __DIR__ . '/../views/partials/header.php';
         <?php else: ?>
             <!-- Tampilan Token Tidak Valid atau Kedaluwarsa -->
             <div class="text-center py-4 space-y-4">
-                <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto text-2xl shadow-xs">
-                    ⚠️
+                <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto shadow-xs">
+                    <?= render_ui_icon('exclamation-triangle', 'w-7 h-7') ?>
                 </div>
                 <h1 class="text-xl font-bold text-slate-900 tracking-tight">Tautan Kedaluwarsa</h1>
                 <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">

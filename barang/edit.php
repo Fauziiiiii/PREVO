@@ -98,15 +98,18 @@ require_once __DIR__ . '/../views/partials/header.php';
                 <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Edit Informasi Barang</h1>
                 <p class="text-xs text-slate-500 mt-0.5">Perbarui deskripsi, harga penawaran, atau foto produk.</p>
             </div>
-            <span class="text-2xl">✏️</span>
+            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                <?= render_ui_icon('pencil', 'w-5 h-5') ?>
+            </div>
         </div>
 
         <?php if ($item['status'] === 'ditolak'): ?>
             <div class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed">
                 <strong class="font-bold block mb-1">Catatan Penolakan Admin:</strong>
                 <p class="mb-2 italic">"<?= e($item['rejection_reason'] ?: 'Mohon perbaiki informasi barang.') ?>"</p>
-                <span class="text-[11px] text-amber-800 font-semibold block">
-                    💡 Menyimpan perubahan formulir ini otomatis mereset status menjadi <strong>Menunggu Persetujuan</strong> untuk ditinjau ulang oleh Admin.
+                <span class="text-[11px] text-amber-800 font-semibold flex items-start gap-1.5">
+                    <?= render_ui_icon('light-bulb', 'w-4 h-4 text-amber-600 shrink-0 mt-0.5') ?>
+                    <span>Menyimpan perubahan formulir ini otomatis mereset status menjadi <strong>Menunggu Persetujuan</strong> untuk ditinjau ulang oleh Admin.</span>
                 </span>
             </div>
         <?php endif; ?>
@@ -114,7 +117,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         <?php if (!empty($errors)): ?>
             <div class="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800">
                 <?php foreach ($errors as $err): ?>
-                    <p>⚠️ <?= e($err) ?></p>
+                    <p class="flex items-start gap-1.5"><?= render_ui_icon('exclamation-triangle', 'w-4 h-4 text-rose-600 shrink-0 mt-0.5') ?><span><?= e($err) ?></span></p>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
@@ -161,7 +164,10 @@ require_once __DIR__ . '/../views/partials/header.php';
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Titik COD (Area Kampus)</label>
+                    <label class="inline-flex items-center gap-1 text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <?= render_ui_icon('map-pin', 'w-3.5 h-3.5 text-emerald-600 shrink-0') ?>
+                        <span>Titik COD (Area Kampus)</span>
+                    </label>
                     <select name="cod_location" required
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-emerald-600">
                         <option value="">Pilih Titik COD Kampus</option>
@@ -172,12 +178,12 @@ require_once __DIR__ . '/../views/partials/header.php';
                             if ($isSelected) $matched = true;
                         ?>
                             <option value="<?= e($loc['name']) ?>" <?= $isSelected ? 'selected' : '' ?>>
-                                📍 <?= e($loc['name']) ?>
+                                <?= e($loc['name']) ?>
                             </option>
                         <?php endforeach; ?>
                         <?php if (!empty($formData['cod_location']) && !$matched): ?>
                             <option value="<?= e($formData['cod_location']) ?>" selected>
-                                📍 <?= e($formData['cod_location']) ?> (Sebelumnya)
+                                <?= e($formData['cod_location']) ?> (Sebelumnya)
                             </option>
                         <?php endif; ?>
                     </select>
@@ -251,7 +257,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         <!-- Header Modal -->
         <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
             <div class="flex items-center gap-2">
-                <span class="text-lg">✏️</span>
+                <?= render_ui_icon('pencil', 'w-5 h-5 text-emerald-400 shrink-0') ?>
                 <h3 class="font-bold text-sm">Konfirmasi Perubahan Iklan Barang</h3>
             </div>
             <button type="button" onclick="closeConfirmEditModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
@@ -266,8 +272,8 @@ require_once __DIR__ . '/../views/partials/header.php';
             <!-- Kartu Ringkasan -->
             <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
                 <div class="flex items-start gap-3.5">
-                    <div id="modalEditPhotoThumb" class="w-16 h-16 rounded-xl bg-slate-200 border border-slate-300 overflow-hidden shrink-0 flex items-center justify-center text-slate-400 text-xl font-bold">
-                        📦
+                    <div id="modalEditPhotoThumb" class="w-16 h-16 rounded-xl bg-slate-200 border border-slate-300 overflow-hidden shrink-0 flex items-center justify-center text-slate-400">
+                        <?= render_ui_icon('cube', 'w-7 h-7') ?>
                     </div>
                     <div class="flex-1 min-w-0">
                         <h4 id="modalEditTitle" class="font-bold text-slate-900 text-sm truncate"></h4>
@@ -281,7 +287,9 @@ require_once __DIR__ . '/../views/partials/header.php';
 
                 <div class="pt-2.5 border-t border-slate-200 text-xs space-y-1">
                     <div class="flex items-start gap-1.5 text-slate-600">
-                        <span class="text-slate-400 shrink-0">📍 Titik COD:</span>
+                        <span class="text-slate-400 shrink-0 inline-flex items-center gap-1">
+                            <?= render_ui_icon('map-pin', 'w-3.5 h-3.5 text-emerald-600 shrink-0') ?> Titik COD:
+                        </span>
                         <span id="modalEditLocation" class="font-semibold text-slate-800"></span>
                     </div>
                 </div>
@@ -289,7 +297,7 @@ require_once __DIR__ . '/../views/partials/header.php';
 
             <!-- Notice Peninjauan Ulang Moderasi -->
             <div class="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-950 text-xs leading-relaxed flex items-start gap-2.5">
-                <span class="text-base shrink-0 mt-0.5">⚠️</span>
+                <?= render_ui_icon('exclamation-triangle', 'w-4 h-4 text-amber-600 shrink-0 mt-0.5') ?>
                 <div>
                     <strong class="font-bold text-amber-950 block mb-0.5">Pemberitahuan Status Moderasi:</strong>
                     <p class="text-[11px] text-amber-900/90 leading-relaxed">
@@ -306,7 +314,8 @@ require_once __DIR__ . '/../views/partials/header.php';
                 </button>
                 <button type="button" id="btnSubmitEditItem" onclick="submitEditItemForm()"
                     class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5">
-                    <span>✓ Ya, Simpan Perubahan</span>
+                    <?= render_ui_icon('check', 'w-4 h-4 shrink-0') ?>
+                    <span>Ya, Simpan Perubahan</span>
                 </button>
             </div>
         </div>
@@ -370,7 +379,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         }).format(priceVal);
 
         const codLocSelect = form.elements['cod_location'];
-        const codLoc = codLocSelect.options[codLocSelect.selectedIndex]?.text.replace('📍', '').trim() || '-';
+        const codLoc = codLocSelect.options[codLocSelect.selectedIndex]?.text.trim() || '-';
         const codNote = form.elements['cod_note'] ? form.elements['cod_note'].value.trim() : '';
         const fullLoc = codNote ? `${codLoc} — ${codNote}` : codLoc;
 
@@ -386,7 +395,7 @@ require_once __DIR__ . '/../views/partials/header.php';
         } else if (existingPhotoSrc) {
             thumbContainer.innerHTML = `<img src="${existingPhotoSrc}" alt="Thumbnail" class="w-full h-full object-cover">`;
         } else {
-            thumbContainer.innerHTML = `<span class="text-2xl">📦</span>`;
+            thumbContainer.innerHTML = <?= json_encode(render_ui_icon('cube', 'w-7 h-7 text-slate-400')) ?>;
         }
 
         document.getElementById('confirmEditModal').classList.remove('hidden');

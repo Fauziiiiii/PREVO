@@ -78,7 +78,7 @@ include __DIR__ . '/../views/partials/header.php';
         <div>
             <a href="<?= BASE_URL ?>/admin/moderasi.php?tab=tayang"
                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors shadow-xs">
-                <span>🛡️</span> Tindak Barang Tayang
+                <?= render_ui_icon('shield-check', 'w-4 h-4 shrink-0') ?> Tindak Barang Tayang
             </a>
         </div>
     </div>
@@ -229,8 +229,8 @@ include __DIR__ . '/../views/partials/header.php';
                                         </button>
 
                                         <button type="button" onclick="openReportActionModal(<?= (int)$rep['id'] ?>, 'takedown', '<?= e(addslashes($rep['item_title'])) ?>')"
-                                                class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500 transition-colors shadow-xs">
-                                            🚨 Takedown Barang & Selesaikan
+                                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500 transition-colors shadow-xs">
+                                            <?= render_ui_icon('shield-exclamation', 'w-4 h-4 shrink-0') ?> Takedown Barang & Selesaikan
                                         </button>
                                     </div>
                                 <?php endif; ?>
@@ -260,7 +260,9 @@ include __DIR__ . '/../views/partials/header.php';
 
         <?php if (empty($rejectedItems)): ?>
             <div class="bg-white rounded-2xl border border-dashed border-slate-200 p-12 text-center max-w-lg mx-auto">
-                <div class="text-4xl mb-3">📋</div>
+                <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <?= render_ui_icon('clipboard', 'w-6 h-6') ?>
+                </div>
                 <h3 class="text-base font-bold text-slate-800">Belum Ada Riwayat Penolakan atau Takedown</h3>
                 <p class="text-sm text-slate-500 mt-1">Barang yang ditolak pada proses moderasi atau di-takedown oleh admin akan tercatat otomatis di sini.</p>
             </div>
@@ -334,8 +336,8 @@ include __DIR__ . '/../views/partials/header.php';
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="action" value="reapprove">
                                             <input type="hidden" name="item_id" value="<?= (int)$item['id'] ?>">
-                                            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition-colors">
-                                                ✓ Setujui & Tayangkan Ulang
+                                            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition-colors">
+                                                <?= render_ui_icon('check', 'w-4 h-4 shrink-0') ?> Setujui & Tayangkan Ulang
                                             </button>
                                         </form>
                                     </div>
@@ -398,7 +400,7 @@ function openReportActionModal(reportId, actionType, itemTitle) {
     noteInput.value = '';
     if (actionType === 'takedown') {
         header.className = 'px-6 py-4 bg-rose-700 text-white flex items-center justify-between';
-        title.textContent = '🚨 Takedown Barang & Selesaikan Laporan';
+        title.textContent = 'Takedown Barang & Selesaikan Laporan';
         desc.innerHTML = `Barang <strong>${itemTitle}</strong> akan dicabut dari katalog publik (booking aktif ikut dibatalkan) dan laporan ditandai selesai.`;
         noteInput.required = true;
         noteReq.classList.remove('hidden');
