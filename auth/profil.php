@@ -212,7 +212,7 @@ require_once __DIR__ . '/../views/partials/header.php';
 
                     <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                         <span class="font-mono font-semibold text-slate-700">
-                            <?= $profileIsAdmin ? 'ID: ' : 'NIM ' ?><?= e($userProfile['nim']) ?>
+                            <?= $profileIsAdmin ? 'ID: ' : 'NIM ' ?><?= e($canViewPrivateContact ? $userProfile['nim'] : mask_nim($userProfile['nim'])) ?>
                         </span>
                         <?php if ($profileIsAdmin): ?>
                             <span class="text-slate-300">&bull;</span>
