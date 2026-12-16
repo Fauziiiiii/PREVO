@@ -366,7 +366,7 @@ require_once __DIR__ . '/../views/partials/header.php';
                         <a href="<?= BASE_URL ?>/auth/profil.php?id=<?= (int)$item['seller_id'] ?>" class="font-bold text-slate-900 text-sm hover:text-emerald-700 hover:underline">
                             <?= e($item['seller_name']) ?>
                         </a>
-                        <div class="text-xs text-slate-600">NIM: <?= e($item['seller_nim']) ?></div>
+                        <div class="text-xs text-slate-600 tabular-nums">NIM: <?= e($isAdmin ? $item['seller_nim'] : mask_nim($item['seller_nim'])) ?></div>
                         <div class="text-xs text-slate-600 font-medium"><?= e($item['seller_prodi'] ?: 'Teknik Informatika') ?></div>
                     </div>
                 </div>

@@ -42,6 +42,21 @@ function format_tanggal(?string $timestamp, bool $includeTime = false): string {
 }
 
 /**
+ * Sensor sebagian NIM untuk privasi pengguna non-admin (contoh: 254107020219 -> 25********19)
+ */
+function mask_nim(?string $nim): string {
+    $nim = trim((string)$nim);
+    if ($nim === '') {
+        return '-';
+    }
+    $len = strlen($nim);
+    if ($len <= 4) {
+        return str_repeat('*', $len);
+    }
+    return substr($nim, 0, 2) . str_repeat('*', $len - 4) . substr($nim, -2);
+}
+
+/**
  * Menghasilkan tautan langsung WhatsApp dengan format nomor Indonesia (628...)
  */
 function wa_link(?string $phone, string $message = ''): string {
