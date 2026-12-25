@@ -32,3 +32,7 @@ tests/
 
 # Foto bukti serah terima
 uploads/handover/*
+
+# Kredensial & dependensi
+config/secrets.php
+vendor/

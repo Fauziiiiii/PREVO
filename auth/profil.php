@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/security.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../services/AuthService.php';
+require_once __DIR__ . '/../services/WhatsAppService.php';
 require_once __DIR__ . '/../services/TransactionService.php';
 
 // auth_guard() mengembalikan data user sesi yang sudah disinkronkan role-nya dari DB
@@ -61,7 +62,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canEditProfile) {
     $res = $authService->updateProfile($currentUser['id'], $updateData);
     if ($res['success']) {
         if (!empty($res['needs_wa_verification'])) {
-            set_flash('info', 'Kode OTP telah dikirim ke nomor baru (+' . $res['new_wa'] . '). Masukkan OTP dalam 3 menit untuk menyelesaikan pergantian nomor.');
+            // Kirim OTP ke nomor BARU via Fonnte (OTP sudah dibuat di updateProfile)
+            $waSvc = new WhatsAppService();
+            $waSend = $waSvc->sendOtp((string)$res['new_wa'], (string)$res['otp'], (int)ceil(AuthService::OTP_TTL_SECONDS / 60));
+            if ($waSend['success']) {
+                set_flash('info', 'Kode OTP telah dikirim ke nomor baru (+' . $res['new_wa'] . '). Masukkan OTP untuk menyelesaikan pergantian nomor.');
+            } else {
+                error_log('[profil] kirim OTP WA gagal: ' . ($waSend['error'] ?? '?'));
+                set_flash('warning', 'Perubahan nomor tersimpan, tetapi OTP gagal terkirim ke WhatsApp. Gunakan tombol "Kirim ulang OTP" pada halaman verifikasi.');
+            }
             redirect('/auth/verifikasi_wa.php?from=profile');
         } else {
             set_flash('success', 'Profil dan informasi kontak berhasil diperbarui!');

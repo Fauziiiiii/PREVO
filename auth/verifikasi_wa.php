@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/security.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../services/AuthService.php';
+require_once __DIR__ . '/../services/WhatsAppService.php';
 
 auth_guard();
 
@@ -20,10 +21,19 @@ if (!$otpState || !$otpState['needs_verification']) {
 }
 
 // Generate OTP awal secara otomatis HANYA jika OTP belum pernah ada, tidak sedang lockout, & tidak dalam cooldown
-if (empty($otpState['otp']) && !$otpState['is_locked'] && $otpState['resend_in'] <= 0) {
+// Auto-regenerate saat OTP belum ada ATAU sudah kedaluwarsa (contoh: habis "simpan perubahan" di profil),
+// lalu langsung kirim ke WhatsApp. bypassCooldown karena ini bukan spam — OTP-nya memang tidak valid lagi.
+if (($otpState['is_expired'] || empty($otpState['otp'])) && !$otpState['is_locked'] && $otpState['resend_in'] <= 0) {
     $initRes = $authService->resendWhatsAppOtp((int)$user['id'], true);
     if ($initRes['success']) {
         $otpState = $authService->getWhatsAppOtpState((int)$user['id']);
+        if (!empty($otpState['otp'])) {
+            $waSvc = new WhatsAppService();
+            $waSend = $waSvc->sendOtp((string)$otpState['target_wa'], (string)$otpState['otp'], (int)ceil(AuthService::OTP_TTL_SECONDS / 60));
+            if (!$waSend['success']) {
+                error_log('[verifikasi_wa] kirim OTP via WA gagal: ' . ($waSend['error'] ?? '?'));
+            }
+        }
     }
 }
 
@@ -37,7 +47,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'resend') {
         $resend = $authService->resendWhatsAppOtp((int)$user['id']);
         if ($resend['success']) {
-            set_flash('info', 'Kode OTP baru telah dibuat (berlaku ' . (int)(AuthService::OTP_TTL_SECONDS / 60) . ' menit).');
+            $fresh = $authService->getWhatsAppOtpState((int)$user['id']);
+            if (!empty($fresh['otp'])) {
+                $waSvc = new WhatsAppService();
+                $waSend = $waSvc->sendOtp((string)$fresh['target_wa'], (string)$fresh['otp'], (int)ceil(AuthService::OTP_TTL_SECONDS / 60));
+                if (!$waSend['success']) {
+                    error_log('[verifikasi_wa] kirim ulang OTP via WA gagal: ' . ($waSend['error'] ?? '?'));
+                    set_flash('warning', 'Kode OTP baru dibuat, tetapi gagal terkirim ke WhatsApp. Coba beberapa saat lagi.');
+                    redirect($redirectSelf);
+                }
+            }
+            set_flash('info', 'Kode OTP baru telah dikirim ke WhatsApp Anda (berlaku ' . (int)(AuthService::OTP_TTL_SECONDS / 60) . ' menit).');
         } else {
             set_flash('error', $resend['error'] ?? 'Gagal membuat kode OTP baru.');
         }
@@ -143,7 +163,7 @@ require_once __DIR__ . '/../views/partials/header.php';
                     sebelum dapat meminta kode OTP baru.
                 </p>
             </div>
-        <?php elseif (!$isExpired && !empty($currentOtp)): ?>
+        <?php elseif (!$isExpired && !empty($currentOtp) && !(new WhatsAppService())->isEnabled()): ?>
             <!-- Banner Simulasi OTP -->
             <div id="otpSimCard" class="my-5 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-left text-xs text-emerald-950">
                 <div class="font-bold mb-1 flex items-center gap-1.5">
@@ -159,7 +179,13 @@ require_once __DIR__ . '/../views/partials/header.php';
                     </button>
                 </div>
             </div>
-        <?php else: ?>
+        <?php elseif ((new WhatsAppService())->isEnabled() && !$isExpired && !empty($currentOtp)): ?>
+            <!-- OTP dikirim via WhatsApp (mode asli) -->
+            <div class="my-5 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-left text-xs text-emerald-950">
+                <div class="font-bold mb-1">📲 Kode OTP telah dikirim ke WhatsApp kamu</div>
+                <p class="text-[11px] leading-relaxed">Cek pesan WhatsApp di nomor +<?= e($targetWa) ?>, lalu masukkan 6 digit kodenya di bawah. Belum masuk? Gunakan tombol <strong>Kirim Ulang OTP</strong>.</p>
+            </div>
+        <?php elseif ($isExpired): ?>
             <!-- Banner OTP Kedaluwarsa -->
             <div class="my-5 p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-left text-xs text-amber-950">
                 <div class="font-bold mb-1">Kode OTP Kedaluwarsa</div>

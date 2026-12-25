@@ -30,12 +30,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $authService = new AuthService();
             $result = $authService->requestPasswordReset($email);
 
+            // Respons GENERIK: jangan bocorkan apakah email terdaftar (anti user-enumeration)
             if ($result['success'] && !empty($result['token'])) {
-                $resetToken = $result['token'];
-                $resetLink = BASE_URL . '/auth/reset_password.php?token=' . urlencode($resetToken);
-                $successMessage = 'Tautan reset kata sandi telah berhasil dibuat. Silakan gunakan tautan di bawah ini untuk mengatur ulang kata sandi Anda.';
+                require_once __DIR__ . '/../services/EmailService.php';
+                $resetLink = BASE_URL . '/auth/reset_password.php?token=' . urlencode($result['token']);
+                $emailSvc = new EmailService();
+                $sent = $emailSvc->sendPasswordResetEmail($email, $result['name'] ?? 'Mahasiswa', $resetLink);
+                if (!$sent['success']) {
+                    error_log('[forgot_password] gagal kirim email reset ke ' . $email . ': ' . ($sent['error'] ?? '?'));
+                }
+                $resetToken = null; // token TIDAK ditampilkan di halaman
+                $resetLink = null;
+                $successMessage = 'Jika email terdaftar, tautan pengaturan ulang kata sandi telah dikirim ke email Anda. Cek inbox atau folder spam.';
             } else {
-                $errors[] = 'Alamat email tidak terdaftar atau belum diaktivasi sebagai mahasiswa di PREVO.';
+                $successMessage = 'Jika email terdaftar, tautan pengaturan ulang kata sandi telah dikirim ke email Anda. Cek inbox atau folder spam.';
             }
         }
     }
