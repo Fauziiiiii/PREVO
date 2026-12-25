@@ -36,8 +36,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $result = $authService->register($formData);
 
     if ($result['success']) {
-        set_flash('success', 'Pendaftaran berhasil! Silakan verifikasi email kampus Anda untuk mengaktifkan akun.');
-        redirect('/auth/verifikasi_email.php?token=' . urlencode($result['token']));
+        // Kirim email verifikasi ASLI via SMTP domain sendiri (Brevo)
+        require_once __DIR__ . '/../services/EmailService.php';
+        $emailSvc = new EmailService();
+        $verifyUrl = BASE_URL . '/auth/verifikasi_email.php?token=' . urlencode($result['token']);
+        $sent = $emailSvc->sendVerificationEmail($result['email'], $result['name'], $verifyUrl);
+
+        if ($sent['success']) {
+            set_flash('success', 'Pendaftaran berhasil! Tautan aktivasi telah dikirim ke email kampus Anda. Cek inbox (atau folder spam).');
+        } else {
+            error_log('[register] gagal kirim email verifikasi ke ' . $result['email'] . ': ' . ($sent['error'] ?? '?'));
+            set_flash('warning', 'Pendaftaran berhasil, tetapi email aktivasi gagal terkirim. Silakan coba menu "Kirim ulang email aktivasi".');
+        }
+        redirect('/auth/verifikasi_email.php?email=' . urlencode($result['email']));
     } else {
         $errors[] = $result['error'];
     }
