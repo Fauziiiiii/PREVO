@@ -9,9 +9,9 @@ function get_db(): PDO {
     if ($pdo === null) {
         $host = getenv('DB_HOST') ?: 'localhost';
         $port = getenv('DB_PORT') ?: '5432';
-        $dbname = getenv('DB_NAME') ?: 'prevo';
+        $dbname = getenv('DB_NAME') ?: 'PREVO';
         $user = getenv('DB_USER') ?: 'postgres';
-        $pass = getenv('DB_PASS') ?: 'postgres16';
+        $pass = getenv('DB_PASS') ?: 'postgres';
 
         $dsn = "pgsql:host={$host};port={$port};dbname={$dbname};options='--client_encoding=UTF8'";
 
